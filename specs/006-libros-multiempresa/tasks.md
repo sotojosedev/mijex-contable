@@ -30,7 +30,7 @@
 - [x] **T023** `[R-ES-302]` `reserveFundStatus` (ES 10 %; RD `NOT_APPLICABLE`).
 
 ## Cierre
-- [ ] **T090** Verificación: lint, typecheck, test, test:pg, build y knip; regresión de HS y Property (typecheck).
+- [x] **T090** Verificación: lint, typecheck, test, test:pg, build y knip; regresión de HS y Property (typecheck).
 - [x] **T091** Documentación: reglas R-CORE-019 a R-CORE-021, R-ES-301 y R-ES-302; diseño técnico; changeset MINOR.
 - [ ] **T092** Aplicar la 0009 en desarrollo: **con copia previa y aprobación del dueño**.
 
@@ -46,4 +46,4 @@
 
 ## Resultados (2026-11-25)
 - Librería: unitarias 114/114, PostgreSQL 68/68, typecheck, `eslint src tests`, build y knip (solo `.agents/`).
-- Property: typecheck y unitarias 557/557. HS: typecheck y suite completa (ver T090).
+- Property: typecheck y unitarias 557/557. HS: typecheck y suite completa, 236 ficheros y 1331 pruebas en verde (6 omitidas).
