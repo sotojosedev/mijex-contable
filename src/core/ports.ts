@@ -1,4 +1,4 @@
-import type { Chart, CivilDate, JournalEntry, LedgerEntity, PostingRule } from "./types.js";
+import type { Budget, BudgetKind, Chart, CivilDate, JournalEntry, LedgerEntity, Party, PostingRule } from "./types.js";
 
 export interface EntryFilter {
   readonly from?: CivilDate | undefined;
@@ -41,6 +41,13 @@ export interface LedgerStoreTx {
   entries(entityId: string, filter: EntryFilter & { readonly limit: number; readonly offset: number }): Promise<readonly JournalEntry[]>;
   countEntries(entityId: string, filter: EntryFilter): Promise<number>;
   totals(entityId: string, to: CivilDate): Promise<readonly AccountTotals[]>;
+
+  /** Spec 006: movimientos acumulados de una cuenta hasta una fecha, por contraparte (`party` ausente = sin contraparte). */
+  partyTotals(entityId: string, account: string, to: CivilDate): Promise<readonly (Omit<AccountTotals, "account"> & { readonly party?: Party | undefined })[]>;
+  /** Spec 006 (R-CORE-021): versiones de un presupuesto, de la más antigua a la más reciente. */
+  budgets(entityId: string, fiscalYear: number, kind: BudgetKind): Promise<readonly Budget[]>;
+  /** Con (entidad, año, tipo, versión) repetido lanza `DuplicateEntryError`. */
+  insertBudget(budget: Budget): Promise<void>;
 }
 
 export interface LedgerStore {

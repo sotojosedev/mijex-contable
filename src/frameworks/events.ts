@@ -27,17 +27,18 @@ export type Role =
   | "COST_OF_MATERIALS"
   | "GATEWAY_FEES";
 
-export interface EventLine {
+/** Línea de un evento por rol. `R` es el conjunto de roles del catálogo (por defecto, los de MIJEX). */
+export interface EventLine<R extends string = Role> {
   readonly side: Side;
-  readonly role: Role;
+  readonly role: R;
   /** Clave del importe en `BusinessEvent.amounts` (las líneas a cero no se registran). */
   readonly amount: string;
 }
 
-export interface EventDefinition {
+export interface EventDefinition<R extends string = Role> {
   readonly type: string;
   readonly description: string;
-  readonly lines: readonly EventLine[];
+  readonly lines: readonly EventLine<R>[];
 }
 
 const D = (role: Role, amount: string): EventLine => ({ side: "DEBIT", role, amount });

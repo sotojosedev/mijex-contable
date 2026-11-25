@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Estado | Borrador (2026-11-24). Clarify abierto: [clarify.md](clarify.md) |
+| Estado | Plan aprobado (2026-11-25). En implementación: [tasks.md](tasks.md) |
 | Solicitado por | Dueño (2026-11-24: «al final multiempresa»; Q1 de la spec 001, 2026-11-17) |
 | Fecha | 2026-11-24 |
 | Países | ES · DO |

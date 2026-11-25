@@ -200,7 +200,7 @@ export function ledgerContract(name: string, makeEnv: () => Promise<ContractEnv>
       });
 
       it("los libros de cada entidad están aislados", async () => {
-        const other = await ledger.registerEntity({ kind: "ORGANIZATION", country: "DO", currency: "DOP", framework: "TEST", external: { system: "property", ref: "org-9" }, name: "Gestora RD" });
+        const other = await ledger.registerEntity({ kind: "PLATFORM", country: "DO", currency: "DOP", framework: "TEST", external: { system: "hs", ref: "platform-DO-2" }, name: "Otra entidad RD" });
         await ledger.post(event({ amounts: { collected: 118_000n, commission: 15_000n, commissionTax: 2_700n, technicianShare: 100_300n } }));
         expect(await ledger.entries(other.id, {})).toEqual([]);
         expect((await ledger.trialBalance(other.id, { to: "2026-12-31" })).rows).toEqual([]);

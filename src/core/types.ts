@@ -7,7 +7,17 @@ export type CivilDate = string;
 /** Importe en unidades menores (céntimos), siempre bigint (R-CORE-001). */
 export type Minor = bigint;
 
-export type EntityKind = "PLATFORM" | "ORGANIZATION" | "COMMUNITY" | "OWNER";
+export const ENTITY_KINDS = ["PLATFORM", "ORGANIZATION", "COMMUNITY", "OWNER"] as const;
+export type EntityKind = (typeof ENTITY_KINDS)[number];
+
+/** Naturaleza del libro (spec 006, R-CORE-019): oficial o de gestión (no oficial). */
+export type BookNature = "OFFICIAL" | "MANAGEMENT";
+
+/** Contraparte de un asiento (p. ej. el propietario de una cuota): solo una referencia, sin datos personales. */
+export interface Party {
+  readonly system: string;
+  readonly ref: string;
+}
 export type AccountType = "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE";
 export type Side = "DEBIT" | "CREDIT";
 
@@ -22,6 +32,8 @@ export interface LedgerEntity {
   readonly framework: string;
   readonly external: { readonly system: string; readonly ref: string };
   readonly name: string;
+  /** Spec 006 (R-CORE-020): primer día de los libros; sin asientos anteriores. */
+  readonly booksFrom?: CivilDate | undefined;
   readonly createdAt: Date;
 }
 
@@ -31,7 +43,7 @@ export interface Account {
   readonly type: AccountType;
   readonly normalSide: Side;
   /** Presentación en la cuenta de resultados: gasto que forma parte del coste de ventas. */
-  readonly group?: "COST_OF_SALES" | undefined;
+  readonly group?: "COST_OF_SALES" | "CASH" | "RESERVE_FUND" | undefined;
 }
 
 /** Plan de cuentas de un marco, versionado por vigencia [validFrom, validTo). */
@@ -48,6 +60,10 @@ export interface Chart {
   /** Fuentes oficiales o decisiones (REF-…). */
   readonly referenceIds: readonly string[];
   readonly accounts: readonly Account[];
+  /** Spec 006 (R-CORE-019): por defecto OFFICIAL. */
+  readonly nature?: BookNature | undefined;
+  /** Spec 006 (R-CORE-019): tipos de entidad que admite; por defecto PLATFORM. */
+  readonly entityKinds?: readonly EntityKind[] | undefined;
 }
 
 export interface RuleLine {
@@ -83,6 +99,36 @@ export interface BusinessEvent {
   readonly currency: string;
   readonly amounts: Readonly<Record<string, Minor>>;
   readonly memo?: string | undefined;
+  /** Spec 006: contraparte (morosidad por propietario). */
+  readonly party?: Party | undefined;
+}
+
+/** Spec 006 (R-CORE-021): presupuesto aprobado de una entidad, por año y tipo; cada alta es una versión. */
+export type BudgetKind = "ORDINARY" | "EXTRAORDINARY";
+
+export interface BudgetLine {
+  readonly account: string;
+  readonly amount: Minor;
+}
+
+export interface Budget {
+  readonly id: string;
+  readonly entityId: string;
+  readonly fiscalYear: number;
+  readonly kind: BudgetKind;
+  readonly version: number;
+  readonly approvedOn: CivilDate;
+  /** Acta de la junta o asamblea que lo aprueba. */
+  readonly approvalRef: string;
+  readonly recordedBy: string;
+  readonly lines: readonly BudgetLine[];
+  readonly createdAt: Date;
+}
+
+/** Saldo pendiente de una contraparte en una cuenta (lado normal de la cuenta). */
+export interface PartyBalance {
+  readonly party: Party;
+  readonly balance: Minor;
 }
 
 export interface JournalLine {
@@ -109,6 +155,7 @@ export interface JournalEntry {
   readonly reversalOf?: string | undefined;
   readonly reason?: string | undefined;
   readonly actor?: string | undefined;
+  readonly party?: Party | undefined;
   readonly createdAt: Date;
 }
 

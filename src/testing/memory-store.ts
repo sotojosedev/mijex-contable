@@ -1,5 +1,5 @@
 import { DuplicateEntryError, type AccountTotals, type EntryFilter, type LedgerStore, type LedgerStoreTx } from "../core/ports.js";
-import type { Chart, JournalEntry, LedgerEntity, PostingRule } from "../core/types.js";
+import type { Budget, Chart, JournalEntry, LedgerEntity, PostingRule } from "../core/types.js";
 
 /**
  * Almacén en memoria con la misma semántica que el de PostgreSQL: transacciones en serie, con
@@ -11,15 +11,16 @@ export function createMemoryLedgerStore(): LedgerStore {
     charts: Map<string, Chart>;
     rules: PostingRule[];
     entries: JournalEntry[];
+    budgets: Budget[];
   }
-  let state: State = { entities: new Map(), charts: new Map(), rules: [], entries: [] };
+  let state: State = { entities: new Map(), charts: new Map(), rules: [], entries: [], budgets: [] };
   let queue: Promise<unknown> = Promise.resolve();
 
   const filtered = (s: State, entityId: string, f: EntryFilter): JournalEntry[] =>
     s.entries
       .filter((e) => e.entityId === entityId && (f.from === undefined || e.entryDate >= f.from) && (f.to === undefined || e.entryDate <= f.to) && (f.sourcePrefix === undefined || e.source.id.startsWith(`${f.sourcePrefix}:`)))
       .sort((a, b) => b.entryDate.localeCompare(a.entryDate) || b.createdAt.getTime() - a.createdAt.getTime());
-  const clone = (s: State): State => ({ entities: new Map(s.entities), charts: new Map(s.charts), rules: [...s.rules], entries: [...s.entries] });
+  const clone = (s: State): State => ({ entities: new Map(s.entities), charts: new Map(s.charts), rules: [...s.rules], entries: [...s.entries], budgets: [...s.budgets] });
 
   const tx = (s: State): LedgerStoreTx => ({
     entity: (id) => Promise.resolve(s.entities.get(id)),
@@ -63,6 +64,25 @@ export function createMemoryLedgerStore(): LedgerStore {
     },
     entries: (entityId, f) => Promise.resolve(filtered(s, entityId, f).slice(f.offset, f.offset + f.limit)),
     countEntries: (entityId, f) => Promise.resolve(filtered(s, entityId, f).length),
+    partyTotals: (entityId, account, to) => {
+      const acc = new Map<string, { party?: JournalEntry["party"]; debit: bigint; credit: bigint }>();
+      for (const e of s.entries) {
+        if (e.entityId !== entityId || e.entryDate > to) continue;
+        const key = e.party ? `${e.party.system}\u0000${e.party.ref}` : "";
+        for (const l of e.lines) {
+          if (l.account !== account) continue;
+          const prev = acc.get(key) ?? { ...(e.party ? { party: e.party } : {}), debit: 0n, credit: 0n };
+          acc.set(key, { ...prev, debit: prev.debit + l.debit, credit: prev.credit + l.credit });
+        }
+      }
+      return Promise.resolve([...acc.values()]);
+    },
+    budgets: (entityId, fiscalYear, kind) => Promise.resolve(s.budgets.filter((b) => b.entityId === entityId && b.fiscalYear === fiscalYear && b.kind === kind).sort((a, b) => a.version - b.version)),
+    insertBudget: (b) => {
+      if (s.budgets.some((x) => x.entityId === b.entityId && x.fiscalYear === b.fiscalYear && x.kind === b.kind && x.version === b.version)) return Promise.reject(new DuplicateEntryError());
+      s.budgets.push(b);
+      return Promise.resolve();
+    },
     totals: (entityId, to) => {
       const acc = new Map<string, AccountTotals>();
       for (const e of s.entries) {

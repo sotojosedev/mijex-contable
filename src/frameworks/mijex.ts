@@ -1,15 +1,15 @@
 import type { Ledger, RegisterChartInput, RegisterRuleInput } from "../core/ledger.js";
-import type { Account, Chart, PostingRule } from "../core/types.js";
-import { MIJEX_EVENTS, type Role } from "./events.js";
+import type { Account, BookNature, Chart, EntityKind, PostingRule } from "../core/types.js";
+import { MIJEX_EVENTS, type EventDefinition, type Role } from "./events.js";
 
 // Marcos contables de las entidades PLATFORM de MIJEX (spec 001, fase 1b). Datos, no lógica:
 // cuentas por rol y reglas por evento, con regla (R-…) y referencias (REF-…) en cada una.
 // Decisión del usuario 2026-11-17 (REF-DEC-006): proceder sin esperar al contador, con las
 // normas oficiales verificadas; la revisión del contador queda recomendada, no bloqueante.
 
-export interface FrameworkAccount extends Account {
+export interface FrameworkAccount<R extends string = Role> extends Account {
   /** Rol de negocio que cubre (una cuenta por rol). */
-  readonly role: Role;
+  readonly role: R;
   /** Cuenta oficial de la que es subcuenta (ES: código del cuadro del PGC PYMES). */
   readonly official?: string | undefined;
 }
@@ -17,7 +17,7 @@ export interface FrameworkAccount extends Account {
 /** Gastos que forman el coste de ventas (presentación de la cuenta de resultados). */
 const COST_OF_SALES_ROLES: ReadonlySet<Role> = new Set(["COST_OF_SERVICES", "COST_OF_MATERIALS"]);
 
-export interface FrameworkData {
+export interface FrameworkData<R extends string = Role> {
   readonly framework: string;
   readonly country: string;
   readonly version: string;
@@ -25,7 +25,16 @@ export interface FrameworkData {
   readonly referenceIds: readonly string[];
   /** Prefijo de los IDs de regla de cada evento (R-ES-1xx, R-DO-1xx). */
   readonly rulePrefix: string;
-  readonly accounts: readonly FrameworkAccount[];
+  readonly accounts: readonly FrameworkAccount<R>[];
+  /** Spec 006: catálogo de eventos del marco (por defecto, el de MIJEX). */
+  readonly events?: readonly EventDefinition<R>[] | undefined;
+  /** Spec 006 (R-CORE-019): naturaleza del libro (por defecto OFFICIAL) y tipos de entidad admitidos (PLATFORM). */
+  readonly nature?: BookNature | undefined;
+  readonly entityKinds?: readonly EntityKind[] | undefined;
+  /** Spec 006: regla (R-…) de cada evento, en lugar de la numeración por prefijo. */
+  readonly eventRuleIds?: Readonly<Record<string, string>> | undefined;
+  /** Spec 006 (R-ES-302): fondo de reserva mínimo sobre el último presupuesto ordinario, como dato con su fuente. */
+  readonly reserveFundMinimum?: { readonly basisPoints: number; readonly ruleId: string; readonly referenceIds: readonly string[] } | undefined;
 }
 
 const a = (role: Role, code: string, name: string, type: Account["type"], normalSide: Account["normalSide"], official?: string): FrameworkAccount => ({ role, code, name, type, normalSide, ...(official ? { official } : {}), ...(COST_OF_SALES_ROLES.has(role) ? { group: "COST_OF_SALES" as const } : {}) });
@@ -104,19 +113,24 @@ export const DO_NIIF_PYMES: FrameworkData = {
 export const MIJEX_FRAMEWORKS: readonly FrameworkData[] = [ES_PGC_PYMES, DO_NIIF_PYMES];
 
 /** Plan de cuentas del marco, listo para `registerChart`. */
-export function chartInput(fw: FrameworkData): RegisterChartInput {
-  return { framework: fw.framework, version: fw.version, validFrom: fw.validFrom, referenceIds: fw.referenceIds, accounts: fw.accounts.map(({ code, name, type, normalSide, group }) => ({ code, name, type, normalSide, ...(group ? { group } : {}) })) };
+export function chartInput<R extends string>(fw: FrameworkData<R>): RegisterChartInput {
+  return {
+    framework: fw.framework, version: fw.version, validFrom: fw.validFrom, referenceIds: fw.referenceIds,
+    accounts: fw.accounts.map(({ code, name, type, normalSide, group }) => ({ code, name, type, normalSide, ...(group ? { group } : {}) })),
+    ...(fw.nature ? { nature: fw.nature } : {}), ...(fw.entityKinds ? { entityKinds: fw.entityKinds } : {}),
+  };
 }
 
 /** Reglas de asiento del marco: una por evento; las líneas de roles que el marco no tiene se omiten (p. ej. ISR en ES). */
-export function ruleInputs(fw: FrameworkData): RegisterRuleInput[] {
-  const byRole = new Map(fw.accounts.map((x) => [x.role, x.code]));
-  return MIJEX_EVENTS.map((event, i) => ({
+export function ruleInputs<R extends string>(fw: FrameworkData<R>): RegisterRuleInput[] {
+  const byRole = new Map<string, string>(fw.accounts.map((x) => [x.role, x.code]));
+  const events: readonly EventDefinition<string>[] = fw.events ?? MIJEX_EVENTS;
+  return events.map((event, i) => ({
     framework: fw.framework,
     eventType: event.type,
     version: fw.version,
     validFrom: fw.validFrom,
-    ruleId: `${fw.rulePrefix}${String(i + 1).padStart(2, "0")}`,
+    ruleId: fw.eventRuleIds?.[event.type] ?? `${fw.rulePrefix}${String(i + 1).padStart(2, "0")}`,
     referenceIds: fw.referenceIds,
     lines: event.lines.flatMap((l) => {
       const account = byRole.get(l.role);
@@ -126,7 +140,7 @@ export function ruleInputs(fw: FrameworkData): RegisterRuleInput[] {
 }
 
 /** Da de alta y aprueba el plan y las reglas de un marco (una vez por versión: repetirla es un error). */
-export async function installFramework(ledger: Ledger, fw: FrameworkData, input: { readonly approvedBy: string }): Promise<{ readonly chart: Chart; readonly rules: readonly PostingRule[] }> {
+export async function installFramework<R extends string>(ledger: Ledger, fw: FrameworkData<R>, input: { readonly approvedBy: string }): Promise<{ readonly chart: Chart; readonly rules: readonly PostingRule[] }> {
   const chart = await ledger.registerChart(chartInput(fw));
   const approved = await ledger.approveChart(chart.id, { actor: input.approvedBy });
   const rules: PostingRule[] = [];
@@ -135,7 +149,7 @@ export async function installFramework(ledger: Ledger, fw: FrameworkData, input:
 }
 
 /** Instala el marco solo si su versión no existe todavía (arranque de las apps). */
-export async function ensureFramework(ledger: Ledger, fw: FrameworkData, input: { readonly approvedBy: string }): Promise<"INSTALLED" | "PRESENT"> {
+export async function ensureFramework<R extends string>(ledger: Ledger, fw: FrameworkData<R>, input: { readonly approvedBy: string }): Promise<"INSTALLED" | "PRESENT"> {
   if ((await ledger.charts(fw.framework)).some((c) => c.version === fw.version)) return "PRESENT";
   await installFramework(ledger, fw, input);
   return "INSTALLED";

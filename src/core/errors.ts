@@ -26,7 +26,12 @@ export type LedgerErrorCode =
   | "FISCAL_SCOPE"
   | "FISCAL_INTEGRITY"
   // Spec 005 (R-CORE-018): referencias de reglas de fiscal-core mal formadas o repetidas.
-  | "FISCAL_RULE_REF";
+  | "FISCAL_RULE_REF"
+  // Spec 006: libros de gestión (tipo de entidad no admitido, asiento antes del inicio, apertura y presupuesto).
+  | "ENTITY_KIND_NOT_ALLOWED"
+  | "BEFORE_BOOKS_START"
+  | "OPENING_INVALID"
+  | "BUDGET_INVALID";
 
 /** Error tipado de la librería contable; `details` nunca lleva secretos ni datos personales. */
 export class LedgerError extends Error {
