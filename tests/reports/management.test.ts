@@ -61,6 +61,13 @@ describe("informes de gestión de una comunidad", () => {
       // Lo pendiente no es caja: la cuota no cobrada (10 000) y el gasto no pagado (3 000) no aparecen.
       expect(r.opening + r.movements.reduce((s, m) => s + m.inflow - m.outflow, 0n)).toBe(r.closing);
     });
+
+    it("desde el inicio de los libros, la apertura es saldo inicial y no una entrada", async () => {
+      const r = await cashReport(ledger, cp.id, { from: "2026-01-01", to: "2026-03-31" });
+      expect(r.opening).toBe(50_000n);
+      expect(r.movements.map((m) => m.eventType)).toEqual(["OwnerPaymentReceived", "SupplierPaid"]);
+      expect(r.closing).toBe(66_000n);
+    });
   });
 
   describe("[R-ES-302] fondo de reserva ≥ 10 % del último presupuesto ordinario (LPH art. 9.1.f)", () => {

@@ -1,4 +1,4 @@
-import type { Ledger } from "../core/ledger.js";
+import { OPENING_EVENT, OPENING_RECEIVABLE_EVENT, type Ledger } from "../core/ledger.js";
 import type { Account, BookNature, Chart, CivilDate, Minor } from "../core/types.js";
 import type { FrameworkData } from "../frameworks/mijex.js";
 
@@ -83,18 +83,24 @@ export async function cashReport(ledger: Ledger, entityId: string, { from, to }:
   const cash = new Set(accounts.filter((a) => a.group === "CASH").map((a) => a.code));
   const balance = async (at: CivilDate): Promise<Minor> => (await ledger.trialBalance(entityId, { to: at })).rows.filter((r) => cash.has(r.account)).reduce((s, r) => s + r.balance, 0n);
   const flows = new Map<string, { inflow: Minor; outflow: Minor }>();
+  // La apertura de los libros es saldo inicial, no una entrada del periodo (R-CORE-020).
+  let openingInRange = 0n;
   const total = await ledger.countEntries(entityId, { from, to });
   for (let offset = 0; offset < total; offset += PAGE) {
     for (const e of await ledger.entries(entityId, { from, to, limit: PAGE, offset })) {
       const delta = e.lines.filter((l) => cash.has(l.account)).reduce((s, l) => s + l.debit - l.credit, 0n);
       if (delta === 0n) continue;
+      if (e.eventType === OPENING_EVENT || e.eventType === OPENING_RECEIVABLE_EVENT) {
+        openingInRange += delta;
+        continue;
+      }
       const f = flows.get(e.eventType) ?? { inflow: 0n, outflow: 0n };
       flows.set(e.eventType, delta > 0n ? { ...f, inflow: f.inflow + delta } : { ...f, outflow: f.outflow - delta });
     }
   }
   const [opening, closing] = await Promise.all([balance(previousDay(from)), balance(to)]);
   const movements = [...flows.entries()].map(([eventType, f]) => ({ eventType, ...f })).sort((a, b) => a.eventType.localeCompare(b.eventType));
-  return { nature, basis: "CASH", from, to, opening, movements, closing };
+  return { nature, basis: "CASH", from, to, opening: opening + openingInRange, movements, closing };
 }
 
 export type ReserveFundStatus =
