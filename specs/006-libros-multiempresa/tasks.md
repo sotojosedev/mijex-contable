@@ -32,7 +32,12 @@
 ## Cierre
 - [x] **T090** Verificación: lint, typecheck, test, test:pg, build y knip; regresión de HS y Property (typecheck).
 - [x] **T091** Documentación: reglas R-CORE-019 a R-CORE-021, R-ES-301 y R-ES-302; diseño técnico; changeset MINOR.
-- [ ] **T092** Aplicar la 0009 en desarrollo: **con copia previa y aprobación del dueño**.
+- [x] **T092** 0009 aplicada en desarrollo el 2026-11-25, aprobada por el dueño (REF-DEC-018):
+  - aplicada con `migrate()` de la librería en `mijex_contingencia_dev` y `mijex_property`, con la huella idéntica a la
+    del fichero;
+  - planes existentes: `OFFICIAL`/`PLATFORM`, sin datos nuevos;
+  - copias validadas con `pg_restore -l` en `~/mijex-backups/*-pre006-20261125-194932.dump`;
+  - no se tocó la base compartida `mijex` ni staging o producción.
 
 ## Notas de implementación (2026-11-25)
 - Desviación menor del plan §3.2: `books_from` solo se fija al dar de alta la entidad. La entidad sigue siendo inmutable

@@ -128,7 +128,7 @@ Libros de gestión (spec 006):
 - `0009_management_books.sql` (aditiva): `chart.nature` y `chart.entity_kinds` (por defecto OFFICIAL y PLATFORM),
   `entity.books_from`, contraparte `journal_entry.party_system`/`party_ref` (juntas o ninguna, con índice parcial),
   una sola apertura vigente por entidad (índice único parcial), grupos `CASH` y `RESERVE_FUND`, y `budget` /
-  `budget_line` de solo inserción. Sin aplicar todavía en desarrollo.
+  `budget_line` de solo inserción. Aplicada en desarrollo (`mijex_contingencia_dev`, `mijex_property`) el 2026-11-25, con copia.
 
 ## 6. Integraciones
 
@@ -214,3 +214,4 @@ Libros de gestión (spec 006):
 | 2026-11-24 | R-DO-206: el ITBIS retenido vence con la declaración jurada mensual del ITBIS, el día 20 o el siguiente laborable (Decreto 293-11 arts. 24 y 25 párr. III); `Ir17Summary.itbisWithheldDueDate` (MINOR). Sin `[verificar]` en el IR-17. | 001 | §7 |
 | 2026-11-24 | Spec 006 (multiempresa) abierta: spec y clarify Q1–Q6. Referencias REF-ES-014 (LPH) y REF-ES-015 (CCom) con copias; REF-DO-002 con el texto literal de la Ley 30-26 art. 17 (15 % confirmado). | 006 | §7 |
 | 2026-11-25 | Spec 006 (REF-DEC-017), cortes 006a–006c · MINOR: libros **de gestión** de comunidades (ES-LPH-GESTION) y condominios (DO-CONDOMINIO-GESTION); naturaleza del plan y tipos de entidad admitidos (R-CORE-019), `booksFrom` y apertura única aprobada (R-CORE-020), contraparte por asiento y `partyBalances`, presupuesto versionado (R-CORE-021), informes de devengo frente a presupuesto, caja y fondo de reserva (R-ES-301, R-ES-302). Organizaciones y propietarios sin libros. Migración 0009, probada en la base de pruebas. Spec 007 (régimen del condominio en RD) abierta. | 006 | §4, §5 |
+| 2026-11-25 | R-ES-302 confirmada por el dueño (REF-DEC-018): base = gastos del último presupuesto ordinario, mínimo redondeado hacia arriba al céntimo. Migración 0009 aplicada en desarrollo con copia previa. | 006 | §5 |
