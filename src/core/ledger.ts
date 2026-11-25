@@ -13,6 +13,8 @@ import { ENTITY_KINDS, type Account, type BalanceRow, type Budget, type BudgetKi
 
 /** Evento de la apertura de los libros (R-CORE-020): solo entra por `open`. */
 export const OPENING_EVENT = "OpeningBalance";
+/** Pendiente de un deudor en la apertura (R-CORE-020): solo en `booksFrom` y con contraparte. */
+export const OPENING_RECEIVABLE_EVENT = "OpeningReceivable";
 
 /** Tipos de entidad que admite un plan (por defecto, solo PLATFORM: los planes anteriores a la spec 006). */
 const kindsOf = (chart: Chart): readonly EntityKind[] => chart.entityKinds ?? ["PLATFORM"];
@@ -205,6 +207,9 @@ export function createLedger(deps: { readonly store: LedgerStore; readonly clock
         const entity = await requireEntity(tx, event.entityId);
         if (event.currency !== entity.currency) throw new LedgerError("CURRENCY_MISMATCH", "El evento no está en la moneda funcional de la entidad", { currency: event.currency });
         if (entity.booksFrom !== undefined && event.occurredOn < entity.booksFrom) throw new LedgerError("BEFORE_BOOKS_START", "El hecho es anterior al inicio de los libros", { booksFrom: entity.booksFrom });
+        if (event.type === OPENING_RECEIVABLE_EVENT && (event.occurredOn !== entity.booksFrom || event.party === undefined)) {
+          throw new LedgerError("OPENING_INVALID", "El pendiente de la apertura va en la fecha de inicio y con su deudor");
+        }
         const chart = await chartFor(tx, entity.framework, event.occurredOn);
         if (!kindsOf(chart).includes(entity.kind)) notAllowed(entity.kind, entity.framework);
         const rule = (await tx.rules(entity.framework, event.type)).find((r) => inForce(r, event.occurredOn));

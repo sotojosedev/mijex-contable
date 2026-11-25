@@ -18,7 +18,9 @@ const SAMPLE: Record<string, Record<string, bigint>> = {
   WithholdingPaid: { amount: 500n },
   ReserveFundApplied: { amount: 1_000n },
   OtherIncome: { amount: 300n },
+  OwnerAdvanceRefunded: { amount: 200n },
 };
+const OPENING_ONLY = new Set(["OpeningBalance", "OpeningReceivable"]);
 const OPENING = { bank: 50_000n, cash: 1_000n, receivable: 3_000n, payable: 2_000n, advances: 0n, withheld: 0n, reserve: 8_000n, equity: 44_000n };
 
 describe("[R-CORE-019] marcos de gestión de comunidades y condominios", () => {
@@ -43,6 +45,7 @@ describe("[R-CORE-019] marcos de gestión de comunidades y condominios", () => {
     const es = new Map(ruleInputs(ES_LPH_GESTION).map((r) => [r.eventType, r.ruleId]));
     const rd = new Map(ruleInputs(DO_CONDOMINIO_GESTION).map((r) => [r.eventType, r.ruleId]));
     expect(es.get("OpeningBalance")).toBe("R-CORE-020");
+    expect(es.get("OpeningReceivable")).toBe("R-CORE-020");
     expect(rd.get("OpeningBalance")).toBe("R-CORE-020");
     expect(es.get("FeeAccrued")).toBe("R-ES-301");
     expect(rd.get("FeeAccrued")).toBe("R-CORE-019");
@@ -54,7 +57,8 @@ describe("[R-CORE-019] marcos de gestión de comunidades y condominios", () => {
     const currency = fw.country === "ES" ? "EUR" : "DOP";
     const entity = await ledger.registerEntity({ kind: "COMMUNITY", country: fw.country, currency, framework: fw.framework, external: { system: "property", ref: "c-1" }, name: "Comunidad", booksFrom: "2026-01-01" });
     await ledger.open(entity.id, { amounts: OPENING, approvalRef: "acta-1", actor: "admin" });
-    for (const e of COMMUNITY_EVENTS.filter((x) => x.type !== "OpeningBalance")) {
+    await ledger.post({ entityId: entity.id, type: "OpeningReceivable", source: { system: "property", id: "opening-owner-1" }, name: "opening", occurredOn: "2026-01-01", currency, amounts: { amount: 3_000n }, party: { system: "property", ref: "owner:1" } });
+    for (const e of COMMUNITY_EVENTS.filter((x) => !OPENING_ONLY.has(x.type))) {
       const amounts = SAMPLE[e.type];
       expect(amounts, e.type).toBeDefined();
       const { created } = await ledger.post({ entityId: entity.id, type: e.type, source: { system: "contable-operations", id: e.type }, name: "n", occurredOn: "2026-03-01", currency, amounts: amounts ?? {} });
@@ -62,5 +66,18 @@ describe("[R-CORE-019] marcos de gestión de comunidades y condominios", () => {
     }
     expect((await ledger.balanceSheet(entity.id, { at: "2026-12-31" })).balanced).toBe(true);
     await expect(ledger.registerEntity({ kind: "ORGANIZATION", country: fw.country, currency, framework: fw.framework, external: { system: "property", ref: "org-1" }, name: "Administradora" })).rejects.toMatchObject({ code: "ENTITY_KIND_NOT_ALLOWED" });
+  });
+});
+
+describe("[R-CORE-020] pendiente de cobro de la apertura por deudor (Property 064, OpeningReceivable)", () => {
+  it("solo en la fecha de inicio y con contraparte; la morosidad lo ve por deudor", async () => {
+    const ledger = createLedger({ store: createMemoryLedgerStore() });
+    await installFramework(ledger, ES_LPH_GESTION, { approvedBy: "duenio" });
+    const cp = await ledger.registerEntity({ kind: "COMMUNITY", country: "ES", currency: "EUR", framework: "ES-LPH-GESTION", external: { system: "property", ref: "c-9" }, name: "CP", booksFrom: "2026-01-01" });
+    const ev = { entityId: cp.id, type: "OpeningReceivable", source: { system: "property", id: "op-o1" }, name: "opening", currency: "EUR", amounts: { amount: 1_500n } } as const;
+    await expect(ledger.post({ ...ev, occurredOn: "2026-01-02", party: { system: "property", ref: "owner:1" } })).rejects.toMatchObject({ code: "OPENING_INVALID" });
+    await expect(ledger.post({ ...ev, occurredOn: "2026-01-01" })).rejects.toMatchObject({ code: "OPENING_INVALID" });
+    await ledger.post({ ...ev, occurredOn: "2026-01-01", party: { system: "property", ref: "owner:1" } });
+    expect((await ledger.partyBalances(cp.id, { at: "2026-01-31", account: "4300" })).rows).toEqual([{ party: { system: "property", ref: "owner:1" }, balance: 1_500n }]);
   });
 });
