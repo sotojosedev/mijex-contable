@@ -20,8 +20,8 @@ Determinar con fuentes oficiales:
 - si sus libros de gestión pueden pasar a ser oficiales, y con qué marco.
 
 ## 3. Preguntas abiertas
-- [NEEDS CLARIFICATION: ¿se amplían las fuentes autorizadas de RD con la ley de condominios y su reglamento? ¿Cuáles,
-  con qué organismo emisor y URL oficial?]
+- **Resuelto (REF-DEC-019):** las fuentes oficiales de RD son solo la DGII y el ICPARD. El régimen del condominio se
+  determina con lo que publiquen ellas; la ley de condominios no se usa como fuente.
 - [NEEDS CLARIFICATION: tratamiento tributario del condominio ante la DGII: inscripción en el RNC, agente de retención y
   exenciones. Fuente: DGII.]
 - [NEEDS CLARIFICATION: ¿aplica la NIIF para las PYMES (ICPARD) a un condominio, o basta una rendición de cuentas a la
