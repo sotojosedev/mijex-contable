@@ -29,3 +29,15 @@ Determinar con fuentes oficiales:
 
 ## 4. Fuera de alcance
 - Cualquier activación de libros oficiales o declaración de cumplimiento mientras las preguntas sigan abiertas.
+
+## 5. Investigación en fuentes oficiales (2026-11-26)
+- **DGII:** «condominio» no aparece en el Código Tributario consolidado (REF-DO-001), en la Ley 30-26 (REF-DO-002) ni
+  en las normas 02-05, 07-2009, 13-07 y 02-2026. Tampoco en las páginas de ITBIS, ISR, RNC, preguntas frecuentes, ayuda
+  y en el listado de normas generales consultados el 2026-11-26.
+- **ICPARD:** la sección de NIIF solo publica la NIIF completa (2013 y 2020). No hay resolución ni guía sobre
+  condominios.
+- **Conclusión:** las fuentes autorizadas no dicen si el condominio se inscribe en el RNC, si sus cuotas llevan ITBIS
+  o si es agente de retención. Hace falta una **consulta formal a la DGII** (consultas técnicas u Oficina Virtual). Su
+  respuesta escrita sería la fuente.
+- Mientras tanto, los condominios siguen con los libros de gestión, sin declarar cumplimiento legal (Q4 de la 006), y
+  sin tratamiento fiscal automático (AGENTS §7: un tratamiento indeterminado va a revisión).
