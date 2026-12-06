@@ -15,5 +15,5 @@ Spec 006: libros **de gestión** (no oficiales) para comunidades (ES, `ES-LPH-GE
 
 Un marco existente solo admite entidades `PLATFORM`: registrar otro tipo en él falla.
 
-Property 064: eventos `OpeningReceivable` (pendiente de la apertura por deudor, solo en `booksFrom` y con contraparte) y
+Property 081: eventos `OpeningReceivable` (pendiente de la apertura por deudor, solo en `booksFrom` y con contraparte) y
 `OwnerAdvanceRefunded` (devolución de un saldo a favor).

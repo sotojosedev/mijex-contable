@@ -51,7 +51,7 @@ referencia, pero nada impide que quien propuso la regla registre también su ver
 **Alternativas.**
 | Opción | Descripción | Pros | Contras / riesgo |
 |--------|-------------|------|------------------|
-| A | Cada versión VERIFIED lleva `proposed_by` (quien propuso el contenido) y `verified_by` (quien lo verifica), distintos. CHECK en la base (migración 0006, aditiva) y comprobación en el código. | Separación garantizada en la base, como en la spec 063 de Property. | Migración y cambio de la API del catálogo (campo nuevo, MINOR). |
+| A | Cada versión VERIFIED lleva `proposed_by` (quien propuso el contenido) y `verified_by` (quien lo verifica), distintos. CHECK en la base (migración 0006, aditiva) y comprobación en el código. | Separación garantizada en la base, como en la spec 080 de Property. | Migración y cambio de la API del catálogo (campo nuevo, MINOR). |
 | B | La verificación es una versión nueva; su `recorded_by` debe ser distinto del de la versión anterior con el mismo contenido. | Sin columnas nuevas. | Más frágil: depende del orden de versiones; difícil de garantizar en la base. |
 
 **Recomendación.** **A.**

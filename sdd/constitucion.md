@@ -38,7 +38,7 @@ comodidad**.
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
 | 1.0.0 | 2026-11-21 | Propuesta inicial: K1–K11, sacados de `AGENTS.md` y `CLAUDE.md`, sin reglas nuevas. |
-| 1.1.0 | 2026-11-22 | Ratificada por el dueño, con **K12** (MINOR: principio nuevo; AGENTS.md §7). Origen: decisiones de la spec 063 de Property (excepciones fiscales verificables). |
+| 1.1.0 | 2026-11-22 | Ratificada por el dueño, con **K12** (MINOR: principio nuevo; AGENTS.md §7). Origen: decisiones de la spec 080 de Property (excepciones fiscales verificables). |
 
 ## Incumplimientos conocidos de K12 (2026-11-22)
 Detectados al ratificar. Se resuelven con specs aprobadas por el dueño; hasta entonces quedan aquí, no se ocultan.

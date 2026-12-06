@@ -85,10 +85,12 @@ Las reglas técnicas propias de la librería (dinero exacto, inmutabilidad, etc.
 ## 7. Tratamiento fiscal solo con regla validada (dueño, 2026-11-22)
 - Ningún tratamiento fiscal (tipo, exención, retención o documento) se aplica sin una regla **validada** y respaldada
   por fuentes oficiales (§3).
-- Las excepciones solo **eximen** o **remiten** a reglas validadas; nunca crean porcentajes. Quien propone una regla o
-  excepción **no** puede aprobarla.
+- Las excepciones solo **eximen** o **remiten** a reglas validadas; nunca crean porcentajes.
+- **Basta un administrador** (dueño, 2026-12-06; sustituye a «quien propone no aprueba» y a las tres personas): un
+  administrador puede proponer, verificar y publicar una regla, o pedir y confirmar una anulación, y queda registrado
+  (`selfApproval: "ADMINISTRATOR"`). Si quien pide no es administrador, lo aprueba un administrador.
 - Frontera: `@mijex/fiscal-core` es la **única fuente autorizada** de reglas y cálculos fiscales (catálogo con
-  propuesta, verificación y publicación por personas distintas). Esta librería **no** guarda, decide ni duplica reglas
+  propuesta, verificación y publicación, cada paso trazado). Esta librería **no** guarda, decide ni duplica reglas
   fiscales (spec 005, REF-DEC-016): valida la **procedencia, el estado, la versión y las reglas usadas** del resultado
   fiscal (`FiscalResultEnvelope`) antes de contabilizarlo.
 - Tratamiento indeterminado: no hay emisión fiscal automática y la operación va a **revisión**, sin bloquear los

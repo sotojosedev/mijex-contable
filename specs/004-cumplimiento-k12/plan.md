@@ -30,8 +30,8 @@ cambios y se hace junto con su adaptación en Property, en el mismo corte.
   - `CountryTaxProfile` (tipos del país);
   - `RentalTaxRule` (021/055) y `RentalWithholdingRule` (055);
   - `CountryFiscalValidation` (062) y `FiscalSystemCalendar`;
-  - `FiscalDocumentQualification` (063d);
-  - `OrganizationRentalTaxAdjustment` (retirado del cálculo, 063e);
+  - `FiscalDocumentQualification` (080d);
+  - `OrganizationRentalTaxAdjustment` (retirado del cálculo, 080e);
   - el catálogo `PROPERTY_FISCAL_RULES` (003).
 - **Home Services:** `Country.taxRate`, `TaxWithholdingConfig` (ISR presunto e ITBIS retenido) y
   `OrganizationServiceRule`.

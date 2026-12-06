@@ -46,9 +46,9 @@ export const COMMUNITY_EVENTS: readonly EventDefinition<CommunityRole>[] = [
   { type: "WithholdingPaid", description: "Ingreso de las retenciones practicadas", lines: [D("WITHHOLDING_PAYABLE", "amount"), C("BANK", "amount")] },
   { type: "ReserveFundApplied", description: "Aplicación del fondo de reserva a las obras que cubre", lines: [D("RESERVE_FUND", "amount"), C("RESERVE_APPLIED", "amount")] },
   { type: "OtherIncome", description: "Otros ingresos cobrados (p. ej. intereses o alquiler de zonas comunes)", lines: [D("BANK", "amount"), C("OTHER_REVENUE", "amount")] },
-  // Property 064: lo pendiente de cobro al inicio, por deudor (solo en `booksFrom`, con contraparte; R-CORE-020).
+  // Property 081: lo pendiente de cobro al inicio, por deudor (solo en `booksFrom`, con contraparte; R-CORE-020).
   { type: "OpeningReceivable", description: "Pendiente de cobro de un deudor en la apertura", lines: [D("OWNERS_RECEIVABLE", "amount"), C("OPENING_EQUITY", "amount")] },
-  // Property 064 (Q7): devolución del saldo a favor de un deudor desde el banco (no es gasto).
+  // Property 081 (Q7): devolución del saldo a favor de un deudor desde el banco (no es gasto).
   { type: "OwnerAdvanceRefunded", description: "Saldo a favor devuelto al propietario o inquilino", lines: [D("OWNER_ADVANCES", "amount"), C("BANK", "amount")] },
 ];
 
