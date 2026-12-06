@@ -41,3 +41,8 @@ Determinar con fuentes oficiales:
   respuesta escrita sería la fuente.
 - Mientras tanto, los condominios siguen con los libros de gestión, sin declarar cumplimiento legal (Q4 de la 006), y
   sin tratamiento fiscal automático (AGENTS §7: un tratamiento indeterminado va a revisión).
+
+## 6. Decisión del dueño (2026-12-06, REF-DEC-020)
+- Si las fuentes oficiales no regulan el condominio, sus cuotas **no llevan comprobante fiscal**: se documentan con un
+  **recibo de pago**. Regla R-DO-208 (catálogo de fiscal-core: emisión `COMUNIDAD` con `NO_FISCAL_DOCUMENT`).
+- Se revisa si la DGII responde a la consulta formal o publica norma sobre condominios.
