@@ -39,7 +39,7 @@
     "test:watch": "vitest --project unit"
   },
   "dependencies": {
-    "@sotojosedev/fiscal-core": "file:../wt-fiscal-contingencia",
+    "@sotojosedev/fiscal-core": "0.6.0",
     "@types/pg": "^8.23.1",
     "pg": "^8.23.1"
   },
