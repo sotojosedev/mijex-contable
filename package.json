@@ -1,9 +1,8 @@
 {
   "name": "@sotojosedev/contable-core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Núcleo contable común de MIJEX (multiempresa y multipaís) para Home Services y Property.",
   "license": "UNLICENSED",
-  "private": true,
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -52,5 +51,12 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.73.0",
     "vitest": "^4.1.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sotojosedev/mijex-contable.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
   }
 }
