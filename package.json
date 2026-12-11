@@ -1,6 +1,6 @@
 {
   "name": "@sotojosedev/contable-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Núcleo contable común de MIJEX (multiempresa y multipaís) para Home Services y Property.",
   "license": "UNLICENSED",
   "type": "module",
