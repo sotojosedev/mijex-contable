@@ -45,10 +45,15 @@ export const ORGANIZATION_EVENTS: readonly EventDefinition<OrganizationRole>[] =
   { type: "SupplierPaid", description: "Pago a un proveedor (banco o caja)", lines: [D("SUPPLIERS_PAYABLE", "total"), C("BANK", "bank"), C("CASH", "cash")] },
   { type: "TaxPaid", description: "Pago del impuesto de ventas (IVA o ITBIS) liquidado", lines: [D("SALES_TAX_PAYABLE", "amount"), C("BANK", "amount")] },
   { type: "WithholdingPaid", description: "Ingreso de las retenciones practicadas", lines: [D("WITHHOLDING_PAYABLE", "amount"), C("BANK", "amount")] },
+  // Property 089 (clarify Q1–Q3, dueño 2026-12-11).
+  { type: "FeeOffsetFromOwnerFunds", description: "Honorario descontado al propietario en su liquidación: sale de sus fondos, sin banco", lines: [D("THIRD_PARTY_FUNDS", "amount"), C("CLIENTS_RECEIVABLE", "amount")] },
+  { type: "OwnerTaxPaid", description: "Impuesto del propietario pagado por su cuenta, con sus fondos", lines: [D("THIRD_PARTY_FUNDS", "amount"), C("BANK", "amount")] },
+  { type: "WithholdingSuffered", description: "Retención practicada por el cliente sobre una factura propia", lines: [D("WITHHOLDING_SUFFERED", "amount"), C("CLIENTS_RECEIVABLE", "amount")] },
+  { type: "OwnerWithholdingSuffered", description: "Retención practicada por el inquilino sobre la renta del propietario: reduce lo que se le debe", lines: [D("THIRD_PARTY_FUNDS", "amount"), C("CLIENTS_RECEIVABLE", "amount")] },
 ];
 
 const OPENING_TYPES = new Set(["OpeningBalance", "OpeningReceivable"]);
-const THIRD_PARTY_RULE = new Set(["ThirdPartyChargeIssued", "OwnerSettled", "DepositReceived", "DepositReturned"]);
+const THIRD_PARTY_RULE = new Set(["ThirdPartyChargeIssued", "OwnerSettled", "DepositReceived", "DepositReturned", "FeeOffsetFromOwnerFunds", "OwnerTaxPaid", "OwnerWithholdingSuffered"]);
 const eventRuleIds: Readonly<Record<string, string>> = Object.fromEntries(
   ORGANIZATION_EVENTS.map((e) => [e.type, OPENING_TYPES.has(e.type) ? "R-CORE-020" : THIRD_PARTY_RULE.has(e.type) ? "R-CORE-022" : "R-CORE-019"]),
 );
@@ -142,7 +147,12 @@ export interface OperationBreakdown {
   readonly net?: bigint;
   readonly tax?: bigint;
   readonly withheld?: bigint;
-  readonly method?: "BANK" | "CASH";
+  /** Cobro: banco, caja o, para el honorario descontado en la liquidación, los fondos del propietario (089 Q1). */
+  readonly method?: "BANK" | "CASH" | "OWNER_FUNDS";
+  /** Pago de impuestos por cuenta del propietario (089 Q2). */
+  readonly onBehalfOf?: "OWNER";
+  /** Retención del cliente: naturaleza de la factura sobre la que se practicó (089 Q3). */
+  readonly withheldOn?: "OWN_INCOME" | "THIRD_PARTY_FUNDS";
 }
 
 export type OrganizationEventDecision =
@@ -158,7 +168,7 @@ const EXPENSE_KEY = { OPERATIONS: "operations", STAFF: "staff", OTHER: "other" }
  * el desglose o no cuadra, va a revisión: nunca se inventa un asiento.
  */
 export function organizationEventFor(op: RegisteredOperation, breakdown: OperationBreakdown = {}): OrganizationEventDecision {
-  if (op.kind === "EXTERNAL" || op.kind === "WITHHOLDING") return { review: "UNMAPPED" };
+  if (op.kind === "EXTERNAL") return { review: "UNMAPPED" };
   const incoming = op.amount > 0n;
   const abs = incoming ? op.amount : -op.amount;
   const cash = breakdown.method === "CASH";
@@ -172,6 +182,13 @@ export function organizationEventFor(op: RegisteredOperation, breakdown: Operati
     return { type: "SupplierInvoiceReceived", amounts: { operations: 0n, staff: 0n, other: 0n, [EXPENSE_KEY[expense]]: net, tax, payable, withheld } };
   }
   if (op.nature === null) return { review: "UNCLASSIFIED" };
+
+  if (op.kind === "WITHHOLDING") {
+    if (!incoming) return { review: "UNSUPPORTED_SIGN" };
+    if (op.nature !== "WITHHOLDING") return { review: "UNMAPPED" };
+    if (!breakdown.withheldOn) return { review: "BREAKDOWN_REQUIRED" };
+    return { type: breakdown.withheldOn === "OWN_INCOME" ? "WithholdingSuffered" : "OwnerWithholdingSuffered", amounts: { amount: abs } };
+  }
 
   if (CHARGE_KINDS.has(op.kind)) {
     if (!incoming) return { review: "UNSUPPORTED_SIGN" };
@@ -187,13 +204,14 @@ export function organizationEventFor(op: RegisteredOperation, breakdown: Operati
   if (op.kind === "COLLECTION") {
     if (!incoming) return { review: "UNSUPPORTED_SIGN" };
     if (op.nature !== "OWN_INCOME" && op.nature !== "THIRD_PARTY_FUNDS") return { review: "UNMAPPED" };
+    if (breakdown.method === "OWNER_FUNDS") return op.nature === "OWN_INCOME" ? { type: "FeeOffsetFromOwnerFunds", amounts: { amount: abs } } : { review: "UNMAPPED" };
     return { type: "CollectionReceived", amounts: { bank: cash ? 0n : abs, cash: cash ? abs : 0n, total: abs } };
   }
 
   // PAYMENT
   if (incoming) return { review: "UNSUPPORTED_SIGN" };
   if (op.nature === "SETTLEMENT") return { type: "OwnerSettled", amounts: { total: abs, paid: abs, feeOffset: 0n } };
-  if (op.nature === "TAX_PAYMENT") return { type: "TaxPaid", amounts: { amount: abs } };
+  if (op.nature === "TAX_PAYMENT") return { type: breakdown.onBehalfOf === "OWNER" ? "OwnerTaxPaid" : "TaxPaid", amounts: { amount: abs } };
   if (op.nature === "WITHHOLDING") return { type: "WithholdingPaid", amounts: { amount: abs } };
   return { review: "UNMAPPED" };
 }

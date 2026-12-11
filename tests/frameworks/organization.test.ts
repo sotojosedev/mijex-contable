@@ -17,6 +17,10 @@ const SAMPLE: Record<string, Record<string, bigint>> = {
   SupplierPaid: { total: 2_750n, bank: 2_750n, cash: 0n },
   TaxPaid: { amount: 1_350n },
   WithholdingPaid: { amount: 200n },
+  FeeOffsetFromOwnerFunds: { amount: 1_000n },
+  OwnerTaxPaid: { amount: 700n },
+  WithholdingSuffered: { amount: 300n },
+  OwnerWithholdingSuffered: { amount: 400n },
 };
 const OPENING_ONLY = new Set(["OpeningBalance", "OpeningReceivable"]);
 const OPENING = { bank: 100_000n, cash: 2_000n, receivable: 8_000n, payable: 3_000n, thirdParty: 40_000n, deposits: 15_000n, equity: 52_000n };
@@ -99,5 +103,19 @@ describe("[R-CORE-023] del registro de operaciones (spec 003) al evento de la or
     expect(organizationEventFor({ ...base, kind: "INVOICE", nature: "THIRD_PARTY_FUNDS", amount: -100n })).toEqual({ review: "UNSUPPORTED_SIGN" });
     expect(organizationEventFor({ ...base, kind: "EXTERNAL", nature: "OWN_INCOME", amount: 100n })).toEqual({ review: "UNMAPPED" });
     expect(organizationEventFor({ ...base, kind: "PAYMENT", nature: null, amount: -100n })).toEqual({ review: "UNCLASSIFIED" });
+  });
+
+  it("[089 Q1] honorario descontado en la liquidación: sale de los fondos del propietario, sin banco", () => {
+    expect(organizationEventFor({ ...base, kind: "COLLECTION", nature: "OWN_INCOME", amount: 1_000n }, { method: "OWNER_FUNDS" })).toEqual({ type: "FeeOffsetFromOwnerFunds", amounts: { amount: 1_000n } });
+  });
+
+  it("[089 Q2] impuesto pagado por cuenta del propietario: fondos de terceros, no el impuesto propio", () => {
+    expect(organizationEventFor({ ...base, kind: "PAYMENT", nature: "TAX_PAYMENT", amount: -700n }, { onBehalfOf: "OWNER" })).toEqual({ type: "OwnerTaxPaid", amounts: { amount: 700n } });
+  });
+
+  it("[089 Q3] retención del inquilino: soportada si la factura es propia; reduce los fondos del propietario si es suya", () => {
+    expect(organizationEventFor({ ...base, kind: "WITHHOLDING", nature: "WITHHOLDING", amount: 300n }, { withheldOn: "OWN_INCOME" })).toEqual({ type: "WithholdingSuffered", amounts: { amount: 300n } });
+    expect(organizationEventFor({ ...base, kind: "WITHHOLDING", nature: "WITHHOLDING", amount: 400n }, { withheldOn: "THIRD_PARTY_FUNDS" })).toEqual({ type: "OwnerWithholdingSuffered", amounts: { amount: 400n } });
+    expect(organizationEventFor({ ...base, kind: "WITHHOLDING", nature: "WITHHOLDING", amount: 400n })).toEqual({ review: "BREAKDOWN_REQUIRED" });
   });
 });
