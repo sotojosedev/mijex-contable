@@ -58,7 +58,7 @@
   quedan en el pasivo; `OFFICIAL` sigue rechazado para `ORGANIZATION`.
 - [x] **T031** `src/frameworks/organization.ts`: marcos ES y RD, eventos y cuentas; exportación en `frameworks/index.ts`.
 - [x] **T032** `[R-CORE-023]` `operationToEvent(record)`: tabla `kind` × `nature` → evento; `null` = a revisión.
-- [ ] **T033** Saldo de fondos de terceros por propietario: `partyBalances` ya sirve si el asiento lleva al propietario como `party`. Un asiento tiene una sola contraparte, así que la spec de Property decide si el cargo de terceros lleva al propietario (fondos por propietario) o al inquilino (morosidad); la morosidad del inquilino también sale del registro 003.
-- [ ] **T034** Verificación: lint, typecheck, test, test:pg, build y knip; changeset MINOR; reglas, referencias y diseño
+- [x] **T033** (089 Q5: contraparte = propietario; informe `/org-books/third-party-funds`) Saldo de fondos de terceros por propietario: `partyBalances` ya sirve si el asiento lleva al propietario como `party`. Un asiento tiene una sola contraparte, así que la spec de Property decide si el cargo de terceros lleva al propietario (fondos por propietario) o al inquilino (morosidad); la morosidad del inquilino también sale del registro 003.
+- [x] **T034** Verificación: lint, typecheck, test, test:pg, build y knip; changeset MINOR; reglas, referencias y diseño
   técnico.
-- [ ] **T035** Property: spec propia (activación, trabajo de contabilización, revisión y pantalla).
+- [x] **T035** Property: spec 089 implementada en la rama `feat/089-libros-organizacion` (activación, contabilización, revisión, informes y pantalla). Pendiente: publicar contable-core 0.2.0 y fusionar.
