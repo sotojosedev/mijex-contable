@@ -21,6 +21,7 @@ const SAMPLE: Record<string, Record<string, bigint>> = {
   OwnerTaxPaid: { amount: 700n },
   WithholdingSuffered: { amount: 300n },
   OwnerWithholdingSuffered: { amount: 400n },
+  OwnerExpenseCharged: { amount: 900n },
 };
 const OPENING_ONLY = new Set(["OpeningBalance", "OpeningReceivable"]);
 const OPENING = { bank: 100_000n, cash: 2_000n, receivable: 8_000n, payable: 3_000n, thirdParty: 40_000n, deposits: 15_000n, equity: 52_000n };
@@ -117,5 +118,14 @@ describe("[R-CORE-023] del registro de operaciones (spec 003) al evento de la or
     expect(organizationEventFor({ ...base, kind: "WITHHOLDING", nature: "WITHHOLDING", amount: 300n }, { withheldOn: "OWN_INCOME" })).toEqual({ type: "WithholdingSuffered", amounts: { amount: 300n } });
     expect(organizationEventFor({ ...base, kind: "WITHHOLDING", nature: "WITHHOLDING", amount: 400n }, { withheldOn: "THIRD_PARTY_FUNDS" })).toEqual({ type: "OwnerWithholdingSuffered", amounts: { amount: 400n } });
     expect(organizationEventFor({ ...base, kind: "WITHHOLDING", nature: "WITHHOLDING", amount: 400n })).toEqual({ review: "BREAKDOWN_REQUIRED" });
+  });
+
+  it("[089 plan §1] gasto del inmueble del propietario: sale de sus fondos, no es gasto de la organización", () => {
+    expect(organizationEventFor({ ...base, kind: "SUPPLIER_INVOICE", nature: "THIRD_PARTY_FUNDS", amount: -900n })).toEqual({ type: "OwnerExpenseCharged", amounts: { amount: 900n } });
+  });
+
+  it("[089 plan §1] pago a proveedor reconocido por su origen, con fondos propios o del propietario", () => {
+    expect(organizationEventFor({ ...base, kind: "PAYMENT", nature: null, amount: -900n }, { paysSupplier: true })).toEqual({ type: "SupplierPaid", amounts: { total: 900n, bank: 900n, cash: 0n } });
+    expect(organizationEventFor({ ...base, kind: "PAYMENT", nature: "THIRD_PARTY_FUNDS", amount: -900n }, { paysSupplier: true, method: "CASH" })).toEqual({ type: "SupplierPaid", amounts: { total: 900n, bank: 0n, cash: 900n } });
   });
 });

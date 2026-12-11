@@ -49,11 +49,12 @@ export const ORGANIZATION_EVENTS: readonly EventDefinition<OrganizationRole>[] =
   { type: "FeeOffsetFromOwnerFunds", description: "Honorario descontado al propietario en su liquidación: sale de sus fondos, sin banco", lines: [D("THIRD_PARTY_FUNDS", "amount"), C("CLIENTS_RECEIVABLE", "amount")] },
   { type: "OwnerTaxPaid", description: "Impuesto del propietario pagado por su cuenta, con sus fondos", lines: [D("THIRD_PARTY_FUNDS", "amount"), C("BANK", "amount")] },
   { type: "WithholdingSuffered", description: "Retención practicada por el cliente sobre una factura propia", lines: [D("WITHHOLDING_SUFFERED", "amount"), C("CLIENTS_RECEIVABLE", "amount")] },
+  { type: "OwnerExpenseCharged", description: "Gasto del inmueble del propietario: sale de sus fondos, no es gasto de la organización", lines: [D("THIRD_PARTY_FUNDS", "amount"), C("SUPPLIERS_PAYABLE", "amount")] },
   { type: "OwnerWithholdingSuffered", description: "Retención practicada por el inquilino sobre la renta del propietario: reduce lo que se le debe", lines: [D("THIRD_PARTY_FUNDS", "amount"), C("CLIENTS_RECEIVABLE", "amount")] },
 ];
 
 const OPENING_TYPES = new Set(["OpeningBalance", "OpeningReceivable"]);
-const THIRD_PARTY_RULE = new Set(["ThirdPartyChargeIssued", "OwnerSettled", "DepositReceived", "DepositReturned", "FeeOffsetFromOwnerFunds", "OwnerTaxPaid", "OwnerWithholdingSuffered"]);
+const THIRD_PARTY_RULE = new Set(["ThirdPartyChargeIssued", "OwnerSettled", "DepositReceived", "DepositReturned", "FeeOffsetFromOwnerFunds", "OwnerTaxPaid", "OwnerWithholdingSuffered", "OwnerExpenseCharged"]);
 const eventRuleIds: Readonly<Record<string, string>> = Object.fromEntries(
   ORGANIZATION_EVENTS.map((e) => [e.type, OPENING_TYPES.has(e.type) ? "R-CORE-020" : THIRD_PARTY_RULE.has(e.type) ? "R-CORE-022" : "R-CORE-019"]),
 );
@@ -153,6 +154,8 @@ export interface OperationBreakdown {
   readonly onBehalfOf?: "OWNER";
   /** Retención del cliente: naturaleza de la factura sobre la que se practicó (089 Q3). */
   readonly withheldOn?: "OWN_INCOME" | "THIRD_PARTY_FUNDS";
+  /** Pago a un proveedor, reconocido por su origen en la aplicación (089 plan §1). */
+  readonly paysSupplier?: boolean;
 }
 
 export type OrganizationEventDecision =
@@ -175,11 +178,16 @@ export function organizationEventFor(op: RegisteredOperation, breakdown: Operati
 
   if (op.kind === "SUPPLIER_INVOICE") {
     if (incoming) return { review: "UNSUPPORTED_SIGN" };
+    if (op.nature === "THIRD_PARTY_FUNDS") return { type: "OwnerExpenseCharged", amounts: { amount: abs } };
     const { expense, net, tax = 0n, withheld = 0n } = breakdown;
     if (!expense || net === undefined) return { review: "BREAKDOWN_REQUIRED" };
     const payable = net + tax - withheld;
     if (payable !== abs) return { review: "BREAKDOWN_MISMATCH" };
     return { type: "SupplierInvoiceReceived", amounts: { operations: 0n, staff: 0n, other: 0n, [EXPENSE_KEY[expense]]: net, tax, payable, withheld } };
+  }
+  if (op.kind === "PAYMENT" && breakdown.paysSupplier && (op.nature === null || op.nature === "THIRD_PARTY_FUNDS")) {
+    if (incoming) return { review: "UNSUPPORTED_SIGN" };
+    return { type: "SupplierPaid", amounts: { total: abs, bank: cash ? 0n : abs, cash: cash ? abs : 0n } };
   }
   if (op.nature === null) return { review: "UNCLASSIFIED" };
 
