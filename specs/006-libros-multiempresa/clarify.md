@@ -98,3 +98,18 @@ B: generarlos hacia atrás desde el registro, de forma idempotente.
 7. Diferenciar gestión financiera, contabilidad oficial y obligaciones fiscales.
 8. Nada que contradiga decisiones fiscales aprobadas.
 9. Arquitectura ampliable sin rehacer el núcleo.
+
+## Q7 · Libros de la organización (006e, 2026-12-10)
+**Decisión.** Libros de **gestión** para las organizaciones, como los de las comunidades y con la misma advertencia de
+«no oficial». Sustituye a la opción A de Q1 solo para las organizaciones. Sin libros oficiales. Dueño, 2026-12-10
+(REF-DEC-021).
+
+**Propuestas del plan 006e, aprobadas por el dueño el 2026-12-10:**
+- **P5:** se activa por organización, cuando entra en lo contratado, y lo hace un `ORG_ADMIN` o la plataforma, con
+  fecha de inicio y saldos de apertura (R-CORE-020). Por defecto está desactivado.
+- **P6:** el plan de cuentas usa en ES la numeración del PGC por familiaridad con la gestoría, sin citarlo como fuente;
+  en RD, un plan propio como el del condominio.
+- **P7:** asientos automáticos desde el registro 003, con una tabla fija de `kind` × `nature` → evento. Lo que no tiene
+  correspondencia va a revisión, sin asiento.
+- **P8:** la renta de un inmueble propio de la organización (emite ella) es ingreso; la que cobra por cuenta del
+  propietario (emite el propietario o la organización como representante) es fondo de terceros.

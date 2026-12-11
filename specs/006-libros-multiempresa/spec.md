@@ -82,3 +82,18 @@ entidades y sin reglas sin fuente.
 
 ## 9. Preguntas abiertas
 Ver [clarify.md](clarify.md): Q1 a Q6.
+
+## 10. Ampliación 006e: libros de gestión de la organización (dueño, 2026-12-10, REF-DEC-021)
+- **Origen.** Decisión 8 del «cierre del MVP»: una entidad contable independiente por organización y comunidad, en MIJEX
+  Contable y sin motores ni bases nuevos. En la pregunta del 2026-12-10 elegiste **libros de gestión** para la
+  organización (la empresa administradora): sustituye a la opción A de Q1 solo para las organizaciones.
+- **Qué es.** Cada organización que lo contrate tiene diario, mayor y estados **de gestión**, siempre marcados como no
+  oficiales. Su contabilidad oficial sigue siendo de su gestoría (CCom art. 25.2, REF-ES-015).
+- **Separación (condición 4 y decisión 4).** Los fondos de terceros (la renta cobrada por cuenta del propietario, las
+  fianzas y los fondos de la comunidad) son **pasivo**, nunca ingreso. Solo son ingreso los honorarios, las comisiones
+  y la renta de los inmuebles propios de la organización. Los fondos de cada comunidad siguen en la entidad de la
+  comunidad.
+- **Fuente de los asientos.** El registro de operaciones de la spec 003, según su `nature` y su `kind`. Una operación
+  sin clasificar no se contabiliza: queda en una lista de revisión. Los impuestos y las retenciones llegan como importe
+  calculado por fiscal-core; aquí solo se registran (AGENTS.md §7).
+- **Fuera de alcance:** libros oficiales (PGC o NIIF PYMES), cierre, cuentas anuales y declaraciones, igual que en §8.

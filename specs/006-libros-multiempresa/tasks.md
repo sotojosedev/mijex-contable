@@ -52,3 +52,13 @@
 ## Resultados (2026-11-25)
 - Librería: unitarias 114/114, PostgreSQL 68/68, typecheck, `eslint src tests`, build y knip (solo `.agents/`).
 - Property: typecheck y unitarias 557/557. HS: typecheck y suite completa, 236 ficheros y 1331 pruebas en verde (6 omitidas).
+
+## 006e · Libros de gestión de la organización (plan §9 aprobado, 2026-12-10)
+- [x] **T030** Contratos en rojo `[R-CORE-022]`: con los marcos de organización, los fondos de terceros y las fianzas
+  quedan en el pasivo; `OFFICIAL` sigue rechazado para `ORGANIZATION`.
+- [x] **T031** `src/frameworks/organization.ts`: marcos ES y RD, eventos y cuentas; exportación en `frameworks/index.ts`.
+- [x] **T032** `[R-CORE-023]` `operationToEvent(record)`: tabla `kind` × `nature` → evento; `null` = a revisión.
+- [ ] **T033** Saldo de fondos de terceros por propietario: `partyBalances` ya sirve si el asiento lleva al propietario como `party`. Un asiento tiene una sola contraparte, así que la spec de Property decide si el cargo de terceros lleva al propietario (fondos por propietario) o al inquilino (morosidad); la morosidad del inquilino también sale del registro 003.
+- [ ] **T034** Verificación: lint, typecheck, test, test:pg, build y knip; changeset MINOR; reglas, referencias y diseño
+  técnico.
+- [ ] **T035** Property: spec propia (activación, trabajo de contabilización, revisión y pantalla).

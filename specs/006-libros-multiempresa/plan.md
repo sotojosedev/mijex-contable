@@ -172,3 +172,38 @@ Dos marcos `MANAGEMENT` que admiten `COMMUNITY`, con su catálogo de eventos `CO
 - **P2** Contraparte por asiento (`party`) para la morosidad, en lugar de subcuentas por propietario.
 - **P3** Migración 0009 tal como está en §3.2.
 - **P4** Cortes 006a–006c en la librería; el 006d, en una spec de Property.
+
+## 9. Corte 006e: libros de gestión de la organización (propuesta, 2026-12-10)
+**Núcleo (mijex-contable).**
+- Marcos `ES-ORG-GESTION` y `DO-ORG-GESTION` (`nature: MANAGEMENT`, `entityKinds: ["ORGANIZATION"]`), en
+  `src/frameworks/organization.ts`, con el mismo patrón que `community.ts`. `OFFICIAL` sigue rechazado para
+  `ORGANIZATION` (`ENTITY_KIND_NOT_ALLOWED`).
+- Sin migración: la 0009 ya admite entidades, marcos de gestión, `booksFrom`, apertura y `party`.
+- Roles: `BANK`, `CASH`, `CLIENTS_RECEIVABLE`, `THIRD_PARTY_FUNDS` (pasivo), `DEPOSITS_HELD` (fianzas, pasivo),
+  `SALES_TAX_PAYABLE`, `PURCHASE_TAX`, `WITHHOLDING_PAYABLE`, `WITHHOLDING_SUFFERED`, `SUPPLIERS_PAYABLE`,
+  `OPENING_EQUITY`, `FEES_REVENUE` (honorarios y comisiones), `RENT_REVENUE` (inmuebles propios), `OTHER_REVENUE`,
+  `EXP_OPERATIONS`, `EXP_STAFF`, `EXP_OTHER`.
+- Eventos (importes dados; impuestos y retenciones calculados por fiscal-core):
+
+| Evento | Asiento |
+|--------|---------|
+| `OpeningBalance` | D BANK, CASH, CLIENTS_RECEIVABLE / C SUPPLIERS_PAYABLE, THIRD_PARTY_FUNDS, DEPOSITS_HELD, OPENING_EQUITY |
+| `OwnInvoiceIssued` | D CLIENTS_RECEIVABLE (`total`), WITHHOLDING_SUFFERED (`withheld`) / C FEES_REVENUE o RENT_REVENUE (`net`), SALES_TAX_PAYABLE (`tax`) |
+| `ThirdPartyChargeIssued` | D CLIENTS_RECEIVABLE / C THIRD_PARTY_FUNDS (renta cobrada por cuenta del propietario) |
+| `CollectionReceived` | D BANK o CASH / C CLIENTS_RECEIVABLE |
+| `DepositReceived` / `DepositReturned` | D BANK / C DEPOSITS_HELD, y a la inversa |
+| `OwnerSettled` | D THIRD_PARTY_FUNDS (`total`) / C BANK (`paid`), CLIENTS_RECEIVABLE (`feeOffset`: honorario descontado) |
+| `SupplierInvoiceReceived` | D EXP_* (`net`), PURCHASE_TAX (`tax`) / C SUPPLIERS_PAYABLE (`payable`), WITHHOLDING_PAYABLE (`withheld`) |
+| `SupplierPaid` | D SUPPLIERS_PAYABLE / C BANK o CASH |
+| `TaxPaid` / `WithholdingPaid` | D SALES_TAX_PAYABLE o WITHHOLDING_PAYABLE / C BANK |
+
+- Informes: los de 006c (`cashReport`, `partyBalances`) más el saldo de los fondos de terceros por propietario.
+
+**Property (spec propia, como la 081).** Activación por organización (P5), un trabajo que contabiliza el registro 003
+con la tabla de P7 (idempotente por `source.id`), una lista de revisión de lo no clasificado y una pestaña «Libros
+(gestión)» que reutiliza las pantallas de la 081.
+
+**Tests.** `[R-CORE-022]` (fondos de terceros como pasivo, nunca ingreso), `[R-CORE-023]` (tabla registro → evento y
+revisión), cuadre exacto en céntimos y contrato en memoria y PG. Regresión de comunidades, HS y Property.
+
+**Para aprobar:** P5 a P8 (clarify Q7) y los marcos y eventos de esta sección.
