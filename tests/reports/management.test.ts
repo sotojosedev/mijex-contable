@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createLedger, type Ledger } from "../../src/core/ledger.js";
 import type { BusinessEvent, LedgerEntity } from "../../src/core/types.js";
-import { DO_CONDOMINIO_GESTION, ES_LPH_GESTION } from "../../src/frameworks/community.js";
-import { installFramework } from "../../src/frameworks/mijex.js";
+import { COMMUNITY_FRAMEWORK_HISTORY, DO_CONDOMINIO_GESTION, ES_LPH_GESTION } from "../../src/frameworks/community.js";
+import { ensureFrameworkHistory } from "../../src/frameworks/mijex.js";
 import { budgetReport, cashReport, reserveFundStatus } from "../../src/reports/management.js";
 import { createMemoryLedgerStore } from "../../src/testing/memory-store.js";
 
@@ -19,7 +19,7 @@ describe("informes de gestión de una comunidad", () => {
 
   beforeEach(async () => {
     ledger = createLedger({ store: createMemoryLedgerStore() });
-    await installFramework(ledger, ES_LPH_GESTION, { approvedBy: "duenio" });
+    await ensureFrameworkHistory(ledger, COMMUNITY_FRAMEWORK_HISTORY["ES-LPH-GESTION"], { approvedBy: "duenio" });
     cp = await ledger.registerEntity({ kind: "COMMUNITY", country: "ES", currency: "EUR", framework: "ES-LPH-GESTION", external: { system: "property", ref: "cp-1" }, name: "CP Calle Mayor 1", booksFrom: "2026-01-01" });
     await ledger.open(cp.id, { amounts: { bank: 50_000n, cash: 0n, receivable: 0n, payable: 0n, advances: 0n, withheld: 0n, reserve: 5_000n, equity: 45_000n }, approvalRef: "acta-2025-12-15", actor: "admin" });
     await ledger.registerBudget({ entityId: cp.id, fiscalYear: 2026, kind: "ORDINARY", approvedOn: "2025-12-15", approvalRef: "acta-2025-12-15", recordedBy: "admin", lines: [{ account: "7051", amount: 100_000n }, { account: "6220", amount: 60_000n }, { account: "6280", amount: 40_000n }] });

@@ -1,4 +1,4 @@
 export { MIJEX_EVENTS, type EventDefinition, type EventLine, type Role } from "./events.js";
-export { COMMUNITY_EVENTS, COMMUNITY_FRAMEWORKS, DO_CONDOMINIO_GESTION, ES_LPH_GESTION, type CommunityRole } from "./community.js";
+export { COMMUNITY_EVENTS, COMMUNITY_EVENTS_2026_1, COMMUNITY_FRAMEWORK_HISTORY, COMMUNITY_FRAMEWORKS, communityFrameworkHistory, DO_CONDOMINIO_GESTION, DO_CONDOMINIO_GESTION_2026_1, ES_LPH_GESTION, ES_LPH_GESTION_2026_1, type CommunityRole } from "./community.js";
 export { DO_ORG_GESTION, ES_ORG_GESTION, ORGANIZATION_EVENTS, ORGANIZATION_FRAMEWORKS, organizationEventFor, type OperationBreakdown, type OrganizationEventDecision, type OrganizationRole, type RegisteredOperation } from "./organization.js";
-export { chartInput, DO_NIIF_PYMES, ensureFramework, ES_PGC_PYMES, frameworkForCountry, installFramework, MIJEX_FRAMEWORKS, ruleInputs, type FrameworkAccount, type FrameworkData } from "./mijex.js";
+export { chartInput, DO_NIIF_PYMES, ensureFramework, ensureFrameworkHistory, ES_PGC_PYMES, frameworkForCountry, installFramework, MIJEX_FRAMEWORKS, ruleInputs, type FrameworkAccount, type FrameworkData } from "./mijex.js";
