@@ -20,7 +20,9 @@ export {
   OPERATION_NATURES,
   type OperationRecord,
   type OperationsRegister,
+  type OperationsScope,
   type OperationsStore,
+  type OperationsStoreTransaction,
   // Spec 004c y 005 (K12): resultado fiscal y reglas de fiscal-core que lo decidieron.
   FISCAL_RESULT_CONTRACT_VERSION,
   type FiscalResultEnvelope,

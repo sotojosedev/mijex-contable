@@ -28,7 +28,7 @@ describe("[K12] tratamiento fiscal solo con regla validada", () => {
     const { reversal, record } = await register.recordCorrection({ ...input, amount: 12_000n }, { reason: "Importe corregido", recordedBy: "admin" });
     expect(reversal).toMatchObject({ reverses: first.id, amount: -10_000n });
     expect(record).toMatchObject({ amount: 12_000n, sourceVersion: 3 });
-    expect((await register.trace(first.id)).map((r) => r.id)).toContain(first.id);
+    expect((await register.trace("org-k12", first.id)).map((r) => r.id)).toContain(first.id);
     expect((await register.list("org-k12")).find((r) => r.id === first.id)).toMatchObject({ amount: 10_000n });
   });
 

@@ -1,5 +1,6 @@
-import type { Pool } from "pg";
-import type { OperationKind, OperationNature, OperationRecord, OperationsStore, RecordedFiscalResult } from "../../operations/index.js";
+import type { Pool, PoolClient } from "pg";
+import { assertOperationOrganization, assertOperationScope, type OperationKind, type OperationNature, type OperationRecord, type OperationsScope, type OperationsStore, type RecordedFiscalResult } from "../../operations/index.js";
+import { LedgerError } from "../../core/errors.js";
 
 // Spec 003: almacén PostgreSQL del registro de operaciones. SQL parametrizado; importes BIGINT
 // leídos como texto y convertidos a bigint (sin pasar por Number).
@@ -51,37 +52,72 @@ const toRecord = (r: Row): OperationRecord => ({
 
 export function createPgOperationsStore(deps: { readonly pool: Pool }): OperationsStore {
   const { pool } = deps;
-  const one = async (sql: string, params: unknown[]): Promise<OperationRecord | undefined> => {
-    const { rows } = await pool.query<Row>(sql, params);
+  const one = async (connection: Pool | PoolClient, sql: string, params: unknown[]): Promise<OperationRecord | undefined> => {
+    const { rows } = await connection.query<Row>(sql, params);
     return rows[0] ? toRecord(rows[0]) : undefined;
   };
+  const versionsBySource = async (connection: Pool | PoolClient, scope: OperationsScope): Promise<OperationRecord[]> => {
+    assertOperationScope(scope);
+    const { rows } = await connection.query<Row>(
+      `SELECT ${COLUMNS} FROM contable.operation_record WHERE organization_id = $1 AND source_system = $2 AND source_id = $3 ORDER BY source_version`,
+      [scope.organizationId, scope.source.system, scope.source.id],
+    );
+    return rows.map(toRecord);
+  };
+  const byId = async (connection: Pool | PoolClient, organizationId: string, id: string): Promise<OperationRecord | undefined> => {
+    assertOperationOrganization(organizationId);
+    return UUID.test(id) ? one(connection, `SELECT ${COLUMNS} FROM contable.operation_record WHERE organization_id = $1 AND id = $2`, [organizationId, id]) : undefined;
+  };
   return {
-    async versionsBySource(system, id) {
-      const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM contable.operation_record WHERE source_system = $1 AND source_id = $2 ORDER BY source_version`, [system, id]);
-      return rows.map(toRecord);
-    },
-    // Un id que no es UUID no existe (y no aborta la consulta con un error de conversión).
-    byId: async (id) => (UUID.test(id) ? one(`SELECT ${COLUMNS} FROM contable.operation_record WHERE id = $1`, [id]) : undefined),
-    async insert(r) {
-      const inserted = await one(
-        `INSERT INTO contable.operation_record (id, organization_id, kind, occurred_on, amount, currency, counterparty, document_type, document_number, source_system, source_id, links, origin, recorded_by, source_version, reverses, reason, nature, fiscal, fiscal_definitive)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::uuid[], $13, $14, $15, $16::uuid, $17, $18, $19::jsonb, $20)
-         ON CONFLICT DO NOTHING
-         RETURNING ${COLUMNS}`,
-        [r.id, r.organizationId, r.kind, r.occurredOn, r.amount.toString(), r.currency, r.counterparty, r.document?.type ?? null, r.document?.number ?? null, r.source.system, r.source.id, r.links, r.origin, r.recordedBy, r.sourceVersion, r.reverses, r.reason, r.nature, r.fiscal === null ? null : JSON.stringify(r.fiscal), r.fiscal?.definitive ?? null],
-      );
-      if (inserted) return inserted;
-      // Otro proceso ocupó la misma versión del origen, o ya revirtió ese registro: se devuelve lo que quedó guardado.
-      const existing = await one(
-        `SELECT ${COLUMNS} FROM contable.operation_record
-          WHERE (source_system = $1 AND source_id = $2 AND source_version = $3) OR ($4::uuid IS NOT NULL AND reverses = $4::uuid)
-          ORDER BY source_version LIMIT 1`,
-        [r.source.system, r.source.id, r.sourceVersion, r.reverses],
-      );
-      if (!existing) throw new Error("Registro de operación no encontrado tras un conflicto de origen");
-      return existing;
+    versionsBySource: (scope) => versionsBySource(pool, scope),
+    byId: (organizationId, id) => byId(pool, organizationId, id),
+    async transaction(scope, work) {
+      assertOperationScope(scope);
+      const fixedScope = { organizationId: scope.organizationId, source: { ...scope.source } };
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+          JSON.stringify([fixedScope.organizationId, fixedScope.source.system, fixedScope.source.id]),
+        ]);
+        const result = await work({
+          versionsBySource: () => versionsBySource(client, fixedScope),
+          byId: (id) => byId(client, fixedScope.organizationId, id),
+          async insert(r) {
+            if (r.organizationId !== fixedScope.organizationId || r.source.system !== fixedScope.source.system || r.source.id !== fixedScope.source.id) {
+              throw new LedgerError("INVALID_INPUT", "El registro no corresponde al ámbito de la transacción");
+            }
+            const inserted = await one(
+              client,
+              `INSERT INTO contable.operation_record (id, organization_id, kind, occurred_on, amount, currency, counterparty, document_type, document_number, source_system, source_id, links, origin, recorded_by, source_version, reverses, reason, nature, fiscal, fiscal_definitive)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::uuid[], $13, $14, $15, $16::uuid, $17, $18, $19::jsonb, $20)
+               ON CONFLICT DO NOTHING
+               RETURNING ${COLUMNS}`,
+              [r.id, r.organizationId, r.kind, r.occurredOn, r.amount.toString(), r.currency, r.counterparty, r.document?.type ?? null, r.document?.number ?? null, r.source.system, r.source.id, r.links, r.origin, r.recordedBy, r.sourceVersion, r.reverses, r.reason, r.nature, r.fiscal === null ? null : JSON.stringify(r.fiscal), r.fiscal?.definitive ?? null],
+            );
+            if (inserted) return inserted;
+            const existing = await one(
+              client,
+              `SELECT ${COLUMNS} FROM contable.operation_record
+                WHERE organization_id = $1 AND ((source_system = $2 AND source_id = $3 AND source_version = $4) OR ($5::uuid IS NOT NULL AND reverses = $5::uuid))
+                ORDER BY source_version LIMIT 1`,
+              [r.organizationId, r.source.system, r.source.id, r.sourceVersion, r.reverses],
+            );
+            if (!existing) throw new LedgerError("IDEMPOTENCY_CONFLICT", "No se pudo registrar la operación");
+            return existing;
+          },
+        });
+        await client.query("COMMIT");
+        return result;
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
     },
     async list(organizationId, { from, to }) {
+      assertOperationOrganization(organizationId);
       const { rows } = await pool.query<Row>(
         `SELECT ${COLUMNS} FROM contable.operation_record
           WHERE organization_id = $1 AND ($2::date IS NULL OR occurred_on >= $2::date) AND ($3::date IS NULL OR occurred_on <= $3::date)

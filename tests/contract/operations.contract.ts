@@ -32,7 +32,7 @@ export function operationsContract(name: string, makeStore: () => Promise<Operat
         const receipt = await reg.record(op({ kind: "RECEIPT", document: { type: "RECIBO", number: "R-1" }, source: { system: "property", id: "rec-1" }, links: [invoice.id] }));
         const collection = await reg.record(op({ kind: "COLLECTION", document: null, source: { system: "property", id: "pay-1" }, links: [receipt.id] }));
         const external = await reg.record(op({ kind: "EXTERNAL", amount: -5_000n, origin: "MANUAL", recordedBy: "admin-1", document: { type: "FACTURA_PROVEEDOR", number: "EXT-9" }, source: { system: "manual", id: "ext-9" } }));
-        expect((await reg.trace(collection.id)).map((r) => r.id)).toEqual([collection.id, receipt.id, invoice.id]);
+        expect((await reg.trace("org-a", collection.id)).map((r) => r.id)).toEqual([collection.id, receipt.id, invoice.id]);
         expect(external.origin).toBe("MANUAL");
       });
 
@@ -52,14 +52,14 @@ export function operationsContract(name: string, makeStore: () => Promise<Operat
         await reg.record(op({ organizationId: "org-b", source: { system: "property", id: "inv-b" } }));
         const nov = await reg.list("org-a", { from: "2026-11-01", to: "2026-11-30" });
         expect(nov.map((r) => r.source.id)).toEqual(["inv-1"]);
-        const csv = exportOperationsCsv(nov);
+        const csv = exportOperationsCsv("org-a", nov);
         // Las columnas anteriores se conservan en el mismo orden; las nuevas van al final (compatible, REF-DEC-013 Q4).
         expect(csv.split("\r\n")[0]).toBe("fecha;tipo;documento_tipo;documento_numero;contraparte;importe;moneda;origen;enlaces;referencia_origen;naturaleza;version_origen;revierte;motivo;documento_fiscal;fiscal_definitivo");
         expect(csv.split("\r\n")[1]).toBe("2026-11-10;INVOICE;FACTURA;F-1;Propietario 1A;1180.00;EUR;AUTOMATIC;;property:inv-1;;1;;;;");
       });
 
       it("protege el CSV frente a fórmulas y separadores en los textos", () => {
-        const csv = exportOperationsCsv([{ ...op(), id: "x", counterparty: "=HYPERLINK(1);a", links: [], nature: null, sourceVersion: 1, reverses: null, reason: null, fiscal: null }]);
+        const csv = exportOperationsCsv("org-a", [{ ...op(), id: "x", counterparty: "=HYPERLINK(1);a", links: [], nature: null, sourceVersion: 1, reverses: null, reason: null, fiscal: null }]);
         expect(csv.split("\r\n")[1]).toContain("\"'=HYPERLINK(1);a\"");
       });
     });
@@ -92,8 +92,8 @@ export function operationsContract(name: string, makeStore: () => Promise<Operat
       it("el CSV muestra naturaleza, versión, registro revertido y motivo", async () => {
         const reg = createOperationsRegister({ store: await makeStore() });
         const original = await reg.record(op({ nature: "OWN_INCOME" }));
-        await reg.recordReversal({ system: "property", id: "inv-1" }, { reason: "anulada", recordedBy: "system" });
-        const lines = exportOperationsCsv(await reg.list("org-a")).split("\r\n").slice(1);
+        await reg.recordReversal("org-a", { system: "property", id: "inv-1" }, { reason: "anulada", recordedBy: "system" });
+        const lines = exportOperationsCsv("org-a", await reg.list("org-a")).split("\r\n").slice(1);
         expect(lines).toContain("2026-11-10;INVOICE;FACTURA;F-1;Propietario 1A;1180.00;EUR;AUTOMATIC;;property:inv-1;OWN_INCOME;1;;;;");
         expect(lines).toContain(`2026-11-10;INVOICE;FACTURA;F-1;Propietario 1A;-1180.00;EUR;AUTOMATIC;${original.id};property:inv-1;OWN_INCOME;2;${original.id};anulada;;`);
       });
@@ -126,12 +126,12 @@ export function operationsContract(name: string, makeStore: () => Promise<Operat
       it("current devuelve la versión vigente del origen (o null si no hay o está anulado)", async () => {
         const reg = createOperationsRegister({ store: await makeStore() });
         const src = { system: "property", id: "inv-1" };
-        expect(await reg.current(src)).toBeNull();
+        expect(await reg.current("org-a", src)).toBeNull();
         await reg.record(op());
         const { record } = await reg.recordCorrection(op({ amount: 1n }), { reason: "cambia el importe", recordedBy: "system" });
-        expect((await reg.current(src))?.id).toBe(record.id);
-        await reg.recordReversal(src, { reason: "anulada", recordedBy: "system" });
-        expect(await reg.current(src)).toBeNull();
+        expect((await reg.current("org-a", src))?.id).toBe(record.id);
+        await reg.recordReversal("org-a", src, { reason: "anulada", recordedBy: "system" });
+        expect(await reg.current("org-a", src)).toBeNull();
       });
 
       it("sin registro previo, la corrección registra la primera versión", async () => {
@@ -145,9 +145,9 @@ export function operationsContract(name: string, makeStore: () => Promise<Operat
         const reg = createOperationsRegister({ store: await makeStore() });
         await reg.record(op());
         const { record } = await reg.recordCorrection(op({ amount: 120_000n }), { reason: "cambia el importe", recordedBy: "system" });
-        const reversal = await reg.recordReversal({ system: "property", id: "inv-1" }, { reason: "cuota anulada", recordedBy: "admin-1" });
+        const reversal = await reg.recordReversal("org-a", { system: "property", id: "inv-1" }, { reason: "cuota anulada", recordedBy: "admin-1" });
         expect(reversal).toMatchObject({ reverses: record.id, amount: -120_000n, reason: "cuota anulada", recordedBy: "admin-1" });
-        expect(await reg.recordReversal({ system: "property", id: "inv-1" }, { reason: "cuota anulada", recordedBy: "admin-1" })).toBeNull();
+        expect(await reg.recordReversal("org-a", { system: "property", id: "inv-1" }, { reason: "cuota anulada", recordedBy: "admin-1" })).toBeNull();
         expect((await reg.list("org-a")).reduce((s, r) => s + r.amount, 0n)).toBe(0n);
       });
 
@@ -155,7 +155,7 @@ export function operationsContract(name: string, makeStore: () => Promise<Operat
         const reg = createOperationsRegister({ store: await makeStore() });
         await reg.record(op());
         await expect(reg.recordCorrection(op({ amount: 1n }), { reason: "  ", recordedBy: "system" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
-        await expect(reg.recordReversal({ system: "property", id: "inv-1" }, { reason: "", recordedBy: "system" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
+        await expect(reg.recordReversal("org-a", { system: "property", id: "inv-1" }, { reason: "", recordedBy: "system" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
       });
 
       it("dos correcciones simultáneas del mismo origen: una gana y la otra no deja registros a medias", async () => {
@@ -191,7 +191,7 @@ export function operationsContract(name: string, makeStore: () => Promise<Operat
         expect(r.fiscal).toMatchObject({ provenance: "FISCAL_CORE", documentId: "doc-1", fiscalStatus: "ACTIVE", submissionStatus: "ACCEPTED", definitive: true, integrity: { algorithm: "SHA-256", digest } });
         expect(r.fiscal && "content" in r.fiscal.integrity).toBe(false);
         expect((await reg.list("org-a"))[0]?.fiscal?.definitive).toBe(true);
-        expect(exportOperationsCsv(await reg.list("org-a")).split("\r\n")[1]?.endsWith(";doc-1;si")).toBe(true);
+        expect(exportOperationsCsv("org-a", await reg.list("org-a")).split("\r\n")[1]?.endsWith(";doc-1;si")).toBe(true);
       });
 
       it("un documento en envío, rechazado o anulado se registra como no definitivo; sin sobre, sin datos fiscales", async () => {

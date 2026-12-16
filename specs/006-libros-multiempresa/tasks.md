@@ -62,3 +62,7 @@
 - [x] **T034** Verificación: lint, typecheck, test, test:pg, build y knip; changeset MINOR; reglas, referencias y diseño
   técnico.
 - [x] **T035** Property: spec 089 implementada en la rama `feat/089-libros-organizacion` (activación, contabilización, revisión, informes y pantalla). Pendiente: publicar contable-core 0.2.0 y fusionar.
+
+## Verificación de CI
+- [ ] **T036** Ejecutar en GitHub la CI con PostgreSQL 17 efímero, migración desde vacío, pruebas de integración y
+  actualización de `0008` a `0009` con datos; comprobar también lint, typecheck, unitarias, build y knip.
