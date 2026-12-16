@@ -155,6 +155,13 @@ export async function ensureFramework<R extends string>(ledger: Ledger, fw: Fram
   return "INSTALLED";
 }
 
+/** Instala, en orden, las versiones de un marco que falten (spec 007: los libros anteriores conservan sus reglas). */
+export async function ensureFrameworkHistory<R extends string>(ledger: Ledger, history: readonly FrameworkData<R>[], input: { readonly approvedBy: string }): Promise<("INSTALLED" | "PRESENT")[]> {
+  const out: ("INSTALLED" | "PRESENT")[] = [];
+  for (const fw of history) out.push(await ensureFramework(ledger, fw, input));
+  return out;
+}
+
 /** Marco de la entidad PLATFORM de MIJEX en un país (dato: el país de cada marco). */
 export function frameworkForCountry(country: string): FrameworkData | undefined {
   return MIJEX_FRAMEWORKS.find((fw) => fw.country === country);
