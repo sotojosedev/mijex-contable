@@ -99,6 +99,11 @@ vigencia (R-CORE-005).
 | `reports/management.ts` | Spec 006: `budgetReport` (devengo frente a presupuesto, R-ES-301), `cashReport` (caja) y `reserveFundStatus` (R-ES-302); cada informe lleva su naturaleza y su criterio |
 | `operations/index.ts` | Registro de operaciones de organizaciones (spec 003, R-CORE-012/013): `record` idempotente por origen, `recordCorrection` (mismo dato → idempotente; dato distinto → reversión + versión nueva enlazadas), `recordReversal`, `current`, `list`, `trace` y `exportOperationsCsv`. Ocho tipos (con `WITHHOLDING` y `FEE_ACCRUAL`) y cinco naturalezas del importe (`OPERATION_NATURES`). Resultado fiscal verificado (`FiscalResultEnvelope`, spec 004c) con las reglas de fiscal-core que lo decidieron (`ruleRefs`, R-CORE-018, spec 005) |
 
+En el cambio incompatible en curso (REF-DEC-023), `OperationsStore.transaction` serializa y confirma
+atómicamente por organización y origen. `current`, `recordReversal`, `trace` y
+`exportOperationsCsv` requieren organización. Esta delimitación no sustituye la autorización
+que debe realizar la aplicación.
+
 **Reglas fiscales:** esta librería no tiene ninguna. `@mijex/fiscal-core` es la única fuente autorizada (spec 014 de
 `mijex-fiscal`; spec 005 de aquí retiró el catálogo propio, que existió de la spec 003 a la 004b).
 
@@ -129,6 +134,12 @@ Libros de gestión (spec 006):
   `entity.books_from`, contraparte `journal_entry.party_system`/`party_ref` (juntas o ninguna, con índice parcial),
   una sola apertura vigente por entidad (índice único parcial), grupos `CASH` y `RESERVE_FUND`, y `budget` /
   `budget_line` de solo inserción. Aplicada en desarrollo (`mijex_contingencia_dev`, `mijex_property`) el 2026-11-25, con copia.
+- La integración PostgreSQL migra desde un esquema vacío y comprueba además la actualización desde `0008` con datos
+  existentes. La prueba usa una transacción que revierte su esquema de prueba.
+
+La CI de la librería incluye PostgreSQL 17 efímero, como la configuración de Property, y ejecuta `lint`, `typecheck`,
+unitarias, integración PostgreSQL, `build` y `knip`. La URL apunta a una base de pruebas dedicada; si falta o falla la
+conexión, las pruebas PostgreSQL fallan. `knip` excluye únicamente los directorios de skills de los agentes.
 
 ## 6. Integraciones
 
@@ -151,7 +162,7 @@ Libros de gestión (spec 006):
 | Multiempresa: libros de organizaciones y comunidades | Spec 006 en clarify (Q1–Q6); fuentes ES: LPH (REF-ES-014) y CCom art. 25 (REF-ES-015); condominio de RD sin fuente autorizada. | Dueño |
 | Norma General 02-2026 (REF-DO-038): sin retención de la 02-05 entre sociedades con e-CF | R-DO-005 verificada (REF-DO-040/041); falta llevarla al catálogo de fiscal-core (propuesta, verificación y publicación por personas distintas). | Verificador y publicador del catálogo |
 | Spec 062 de Property (R-CORE-016 y R-CORE-017) | Cortes 062a–062f hechos y migración E aplicada en desarrollo (2026-11-21). La retirada de la 021/054 espera reglas publicadas en fiscal-core; expediente de verificación en `mijex-fiscal/specs/014-…/fichas/alquiler-004.md` §4. | Verificador y publicador del catálogo |
-| `lint` y `knip` señalan los skills de terceros de `.agents/` | Deuda conocida (`sdd/memory.md`). | — |
+| CI con PostgreSQL 17 y exclusión específica de skills en `knip` | Configurada; pendiente de verificar su primera ejecución en GitHub. | — |
 
 ## 8. Registro de cambios
 
@@ -223,3 +234,4 @@ Libros de gestión (spec 006):
 | 2026-12-12 | R-DO-402 (decisión 9 del dueño): verificada la preparación técnica en Property (33 unitarias y e2e 055b en verde); queda bloqueada solo por la validación de sus semillas y por los `[verificar]` de la persona física empresaria (REF-DEC-010) y del régimen del arrendador. Sin activar ningún porcentaje. |
 | 2026-12-12 | HS 041 T10 (decisión 1 del dueño): la retención de servicios solo la decide una regla publicada del catálogo de fiscal-core; sin ella, la liquidación va a revisión manual. La tabla `TaxWithholdingConfig` de HS deja de decidir (queda de referencia). |
 | 2026-12-13 | Spec 007a (decisión 4 del dueño, REF-DEC-022): marcos de comunidad 2026.2 (vigentes desde el 2026-12-01) con «Fondos de terceros» (R-CORE-022) y otros ingresos por tipo con el impuesto dado (recargos, zonas comunes, servicios, ventas; `TaxPaid`). Las 2026.1 se conservan: `COMMUNITY_FRAMEWORK_HISTORY`, `communityFrameworkHistory` y `ensureFrameworkHistory`. Sin migración. Property (007b) pendiente de publicar la librería. | 007 | §4 |
+| 2026-12-15 | Spec 003 (REF-DEC-023), cambio incompatible en verificación: correcciones atómicas y ámbito organizacional explícito; migración 0010 rechaza datos históricos inconsistentes. No publicar, fusionar ni desplegar sin autorización adicional. | 003 | §4, §5 |

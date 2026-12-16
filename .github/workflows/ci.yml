@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: contable_ci
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: contable_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U contable_ci -d contable_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@sotojosedev"
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:pg
+        env:
+          CONTABLE_TEST_DATABASE_URL: postgresql://contable_ci:ci_only_password@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/contable_test
+      - run: npm run build
+      - run: npm run knip

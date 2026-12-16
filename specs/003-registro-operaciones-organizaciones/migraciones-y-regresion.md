@@ -6,7 +6,37 @@
 | Fecha | 2026-11-22 |
 | Base | [clarify.md](clarify.md) resuelto · [plan.md](plan.md) |
 
-Nada de esto se ha ejecutado. Ninguna migración se aplica en ningún entorno sin aprobación, siguiendo el mismo
+## Corrección incompatible en curso (REF-DEC-023)
+
+- `current(organizationId, source)`, `recordReversal(organizationId, source, meta)`,
+  `trace(organizationId, id)` y `exportOperationsCsv(organizationId, records)` exigen la organización
+  autorizada por la aplicación. Los almacenes propios deben implementar `transaction(scope, callback)`
+  con rollback completo y serialización por organización y origen.
+- La migración 0010 conserva los datos y cambia la clave de versiones a organización, sistema,
+  origen y versión. Antes de aplicarla en un entorno real se requiere copia y revisión de enlaces
+  y reversiones históricos; si son inconsistentes, falla sin repararlos automáticamente.
+- La regresión incluye Property y HS con la nueva versión compilada localmente. Su publicación,
+  el despliegue, la ejecución de migraciones en otros entornos y la fusión siguen pendientes de
+  aprobación expresa. La actualización no debe combinarse con consumidores de la API anterior.
+
+### Verificación de consumidores y regresión (2026-12-16)
+- **Auditoría del almacén PostgreSQL:** todas las lecturas y escrituras filtran por `organization_id`; las correcciones
+  van en una transacción con `pg_advisory_xact_lock` por organización y origen; una inserción fuera del ámbito de la
+  transacción se rechaza (`INVALID_INPUT`).
+- **Home Services:** no usa el registro de operaciones (depende de `contable-core` 0.1.0 solo para el modo sombra): sin
+  cambios.
+- **Property** (rama `feat/154-contable-ambito-operaciones`, con el paquete compilado en local con `npm pack`, sin
+  publicar): adaptadas las cuatro llamadas (`trace`, `current` ×3, `recordReversal` y `exportOperationsCsv`); la traza
+  ya no filtra después de leer, la lee dentro de la organización. Typecheck limpio, 694 unitarias y los e2e de
+  operaciones (`operations-fiscal-004c`, `operations-origins-003`, `operations-register-003`, `operations-register`),
+  libros (`organization-books-089`, `community-books-081`) y comprobantes recibidos (`received-documents-150`) en verde,
+  con la migración 0010 aplicada en la base de prueba (constraint `operation_record_reversal_scope_fk` presente).
+- **Datos de desarrollo de Property** (consulta de solo lectura, sin aplicar nada): 43 registros, 0 reversiones fuera de
+  su origen, 0 enlaces fuera de la organización y 0 versiones duplicadas por organización: la 0010 pasaría.
+- **Orden de despliegue:** publicar la librería (cambio incompatible → versión 0.4.0), actualizar Property con la rama
+  154 en el mismo cambio y aplicar la 0010 tras copia de seguridad. Nada de esto está hecho.
+
+El siguiente plan es histórico. Ninguna migración se aplica en ningún entorno sin aprobación, siguiendo el mismo
 criterio que las migraciones B a E de Property: preparar y validar en la base de pruebas, presentar y pedir la
 aprobación final.
 

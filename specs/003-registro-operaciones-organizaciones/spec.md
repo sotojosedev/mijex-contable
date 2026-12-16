@@ -6,7 +6,13 @@
 | Nota | `resolveObligation` y `assertAutomaticIssuance` (§Diseño) se sustituyeron en T3b por `decideFiscalIssuance` con el catálogo de R-CORE-014. |
 | Origen | Decisión del usuario del 2026-11-18 (REF-DEC-008): «MIJEX debe generar sus registros automáticamente a partir de las operaciones que administra, permitiendo también incorporar documentos y operaciones externas, sin convertir necesariamente Property en un programa completo de contabilidad». También: «MIJEX no tiene por qué llevar la contabilidad oficial de cada comunidad o empresa administradora». |
 | Reglas | R-CORE-012 (registro de operaciones), R-CORE-013 (separación por organización), R-CORE-014 (obligaciones fiscales por tipo de organización; si no están determinadas, no hay emisión automática) |
-| Referencias | REF-DEC-008. Cada obligación fiscal configurada lleva su propia referencia oficial (ICAC, BOE o AEAT en ES; DGII o ICPARD en DO). Sin referencia queda `UNDETERMINED`. |
+| Referencias | REF-DEC-008, REF-DEC-023. Cada obligación fiscal configurada lleva su propia referencia oficial (ICAC, BOE o AEAT en ES; DGII o ICPARD en DO). Sin referencia queda `UNDETERMINED`. |
+
+**Corrección en curso (REF-DEC-023):** el origen es único por organización; las correcciones son
+atómicas y serializadas por organización y origen. Las lecturas, reversiones y exportaciones
+requieren organización. Es un cambio incompatible; la aplicación debe autorizar ese contexto.
+La migración 0010 rechaza históricos con enlaces o reversiones inconsistentes sin modificarlos.
+No se ha autorizado su publicación, fusión o despliegue.
 
 ## Qué es y qué no es
 - **Sí:** un registro de las operaciones que MIJEX administra para cada organización (comunidad,

@@ -1,5 +1,11 @@
 # Tareas — Spec 003
 
+## Corrección de atomicidad y aislamiento (REF-DEC-023, en curso)
+- [x] Contrato compartido de rollback, reintentos, concurrencia y aislamiento; pruebas de 0009 → 0010.
+- [x] Completar auditoría transversal y verificar el contrato en todos los consumidores (2026-12-16: HS no lo usa; Property adaptado en la rama 154).
+- [x] Documentar y verificar la migración del cambio incompatible y las regresiones de Property y HS (`migraciones-y-regresion.md`).
+- [ ] Presentar resultados; no publicar, fusionar ni desplegar sin nueva autorización.
+
 - [x] T1 Specify (`spec.md`) con la decisión del usuario (REF-DEC-008): no son los libros oficiales de la organización.
 - [x] T2 Núcleo: `createOperationsRegister` (idempotente por origen, enlaces solo dentro de la organización, `trace`), `exportOperationsCsv` (cabecera estable, importes exactos, protegido frente a fórmulas) y obligaciones por tipo de organización (`resolveObligation`, `assertAutomaticIssuance`). R-CORE-012…014.
 - [x] T3 PostgreSQL: migración 0003 (`contable.operation_record`, solo inserción, única por origen, índice por organización y fecha) y `createPgOperationsStore`; contrato común en memoria y PostgreSQL, incluida la carrera de dos registros del mismo origen.

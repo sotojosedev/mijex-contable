@@ -7,6 +7,8 @@ import { installFramework, MIJEX_EVENTS, MIJEX_FRAMEWORKS } from "../../src/fram
 import { resetDatabase, testPool } from "./pg-env.js";
 import { createPgOperationsStore } from "../../src/persistence/pg/operations-store.js";
 import { operationsContract } from "../contract/operations.contract.js";
+import { atomicOperationsContract } from "../contract/operations-atomic.contract.js";
+import type { OperationRecord } from "../../src/operations/index.js";
 import { readFile } from "node:fs/promises";
 import type pg from "pg";
 
@@ -24,6 +26,11 @@ managementContract("PostgreSQL", async () => {
 });
 
 operationsContract("PostgreSQL", async () => {
+  await resetDatabase(pool);
+  return createPgOperationsStore({ pool });
+});
+
+atomicOperationsContract("PostgreSQL", async () => {
   await resetDatabase(pool);
   return createPgOperationsStore({ pool });
 });
@@ -82,7 +89,7 @@ describe("[R-CORE-012] PostgreSQL: el registro de operaciones es de solo inserci
   beforeEach(() => resetDatabase(pool));
   it("no se edita ni se borra", async () => {
     const store = createPgOperationsStore({ pool });
-    const r = await store.insert({ id: "7d0c7a52-0f8a-4c51-9a43-3f2f7a1d8e01", organizationId: "org-a", kind: "INVOICE", occurredOn: "2026-11-10", amount: 100n, currency: "EUR", counterparty: "x", document: null, source: { system: "t", id: "1" }, links: [], origin: "AUTOMATIC", recordedBy: "system", nature: null, sourceVersion: 1, reverses: null, reason: null, fiscal: null });
+    const r = await store.transaction({ organizationId: "org-a", source: { system: "t", id: "1" } }, (tx) => tx.insert({ id: "7d0c7a52-0f8a-4c51-9a43-3f2f7a1d8e01", organizationId: "org-a", kind: "INVOICE", occurredOn: "2026-11-10", amount: 100n, currency: "EUR", counterparty: "x", document: null, source: { system: "t", id: "1" }, links: [], origin: "AUTOMATIC", recordedBy: "system", nature: null, sourceVersion: 1, reverses: null, reason: null, fiscal: null }));
     await expect(pool.query("UPDATE contable.operation_record SET amount = 1 WHERE id = $1", [r.id])).rejects.toThrow(/solo inserción/);
     await expect(pool.query("DELETE FROM contable.operation_record WHERE id = $1", [r.id])).rejects.toThrow(/solo inserción/);
   });
@@ -90,10 +97,11 @@ describe("[R-CORE-012] PostgreSQL: el registro de operaciones es de solo inserci
   it("[R-CORE-012] 0004: una reversión exige motivo y cada registro se revierte una sola vez (spec 003 Q3)", async () => {
     const store = createPgOperationsStore({ pool });
     const base = { organizationId: "org-a", kind: "INVOICE" as const, occurredOn: "2026-11-10", currency: "EUR", counterparty: "x", document: null, source: { system: "t", id: "2" }, links: [], origin: "AUTOMATIC" as const, recordedBy: "system", nature: null, fiscal: null };
-    const r = await store.insert({ ...base, id: "7d0c7a52-0f8a-4c51-9a43-3f2f7a1d8e02", amount: 100n, sourceVersion: 1, reverses: null, reason: null });
-    await expect(store.insert({ ...base, id: "7d0c7a52-0f8a-4c51-9a43-3f2f7a1d8e03", amount: -100n, sourceVersion: 2, reverses: r.id, reason: " " })).rejects.toThrow(/operation_record_reversal_reason/);
-    const first = await store.insert({ ...base, id: "7d0c7a52-0f8a-4c51-9a43-3f2f7a1d8e04", amount: -100n, sourceVersion: 2, reverses: r.id, reason: "anulada" });
-    const again = await store.insert({ ...base, id: "7d0c7a52-0f8a-4c51-9a43-3f2f7a1d8e05", amount: -100n, sourceVersion: 3, reverses: r.id, reason: "anulada" });
+    const insert = (record: OperationRecord) => store.transaction({ organizationId: base.organizationId, source: base.source }, (tx) => tx.insert(record));
+    const r = await insert({ ...base, id: "7d0c7a52-0f8a-4c51-9a43-3f2f7a1d8e02", amount: 100n, sourceVersion: 1, reverses: null, reason: null });
+    await expect(insert({ ...base, id: "7d0c7a52-0f8a-4c51-9a43-3f2f7a1d8e03", amount: -100n, sourceVersion: 2, reverses: r.id, reason: " " })).rejects.toThrow(/operation_record_reversal_reason/);
+    const first = await insert({ ...base, id: "7d0c7a52-0f8a-4c51-9a43-3f2f7a1d8e04", amount: -100n, sourceVersion: 2, reverses: r.id, reason: "anulada" });
+    const again = await insert({ ...base, id: "7d0c7a52-0f8a-4c51-9a43-3f2f7a1d8e05", amount: -100n, sourceVersion: 3, reverses: r.id, reason: "anulada" });
     expect(again.id).toBe(first.id);
   });
 });
